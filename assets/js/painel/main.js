@@ -6,6 +6,7 @@ import { dayKey, startOfDay, endOfDay, fromKey, WEEKDAYS } from '../lib/dates.js
 import { resolveMenu } from '../lib/menuState.js';
 import { DEFAULT_OPS, queueSize, estimate } from '../lib/eta.js';
 import { summarize, leadsCsv } from '../lib/stats.js';
+import { cmv, cleanCosts, parseCost, costKey, level, monthRange, DEFAULT_META } from '../lib/cmv.js';
 import { transition, next, prev, COL_LABEL } from '../lib/status.js';
 import { numbering, queue, waitingBefore, motoSummary, byArrival } from '../lib/orders.js';
 import { ticket, receipt, COLS } from './kds.js';
@@ -15,7 +16,7 @@ const app = $('#app');
 const S = {
   store: null, catalog: null, user: null, tab: 'pedidos', col: 'novo', showCancelled: false,
   day: new Date(), orders: [], menuDoc: null, planDoc: null, ops: null, planDay: Math.max(1, new Date().getDay()), planDraft: null,
-  fresh: new Set(), knownNew: null, unsub: [], mq: '', loginErr: '', sync: '', team: null, alarm: localStorage.getItem('dm:alarm') !== '0',
+  fresh: new Set(), knownNew: null, costs: null, cmvMes: null, custoOpen: new Set(), unsub: [], mq: '', loginErr: '', sync: '', team: null, alarm: localStorage.getItem('dm:alarm') !== '0',
   motos() { return (this.team && Array.isArray(this.team.motos) && this.team.motos.length ? this.team.motos : ['Entregador 1', 'Entregador 2']); },
   menu() { return resolveMenu(this.catalog, this.menuDoc, this.planDoc, new Date()); },
 };
@@ -53,6 +54,9 @@ const savePlan = (d, ids) => {
 const saveOps = (patch) => guard(S.store.setOps({ ...DEFAULT_OPS, ...(S.ops || {}), ...patch, t: Date.now() }), 'Ajustes salvos.');
 const move = (o, to, extra = {}) => guard(S.store.updateOrder(o.id, { ...transition(o, to), ...extra }));
 const saveTeam = (motos) => guard(S.store.setTeam({ motos, t: Date.now() }), 'Entregadores salvos.');
+const saveCosts = (custos, meta) => guard(S.store.setCosts({ custos: cleanCosts(S.catalog, custos), meta, t: Date.now() }), 'Custos salvos. O CMV já usa os novos valores.');
+const costMap = () => (S.costs && S.costs.custos) || {};
+const meta = () => (S.costs && Number(S.costs.meta)) || DEFAULT_META;
 
 /* ---------- diálogo simples (escolher entregador) ---------- */
 function askMoto(o) {
@@ -117,7 +121,7 @@ function subscribeOrders() {
 
 function start() {
   S.unsub.forEach((f) => f()); S.unsub = [];
-  S.unsub.push(S.store.onMenu((d) => { S.menuDoc = d; draw(); }), S.store.onPlan((d) => { S.planDoc = d; draw(); }), S.store.onOps((d) => { S.ops = d; draw(); }), S.store.onTeam((d) => { S.team = d; draw(); }, () => {}));
+  S.unsub.push(S.store.onMenu((d) => { S.menuDoc = d; draw(); }), S.store.onPlan((d) => { S.planDoc = d; draw(); }), S.store.onOps((d) => { S.ops = d; draw(); }), S.store.onTeam((d) => { S.team = d; draw(); }, () => {}), S.store.onCosts((d) => { S.costs = d; S.cmvMes = null; draw(); }, () => {}));
   subscribeOrders();
 }
 const stop = () => { S.unsub.forEach((f) => f()); S.unsub = []; S.unsubOrders && S.unsubOrders(); S.unsubOrders = null; S.orders = []; };
@@ -181,8 +185,8 @@ function pedidosView() {
     h('details', { class: 'resumo', open: !!S.resumoOpen, ontoggle: (e) => { S.resumoOpen = e.target.open; } },
       h('summary', {}, '📊 Resumo e caixa do dia'),
       h('div', { class: 'bar-day mt' },
-        h('label', {}, 'Ver outro dia:', h('input', { type: 'date', 'aria-label': 'Dia', value: dayKey(S.day), max: dayKey(new Date()), onchange: (e) => { if (e.target.value) { S.day = fromKey(e.target.value); S.fresh.clear(); subscribeOrders(); } } })),
-        !isToday() ? h('button', { class: 'btn out sm', type: 'button', onclick: () => { S.day = new Date(); subscribeOrders(); } }, 'Voltar para hoje') : null,
+        h('label', {}, 'Ver outro dia:', h('input', { type: 'date', 'aria-label': 'Dia', value: dayKey(S.day), max: dayKey(new Date()), onchange: (e) => { if (e.target.value) { S.day = fromKey(e.target.value); S.fresh.clear(); S.cmvMes = null; subscribeOrders(); } } })),
+        !isToday() ? h('button', { class: 'btn out sm', type: 'button', onclick: () => { S.day = new Date(); S.cmvMes = null; subscribeOrders(); } }, 'Voltar para hoje') : null,
         h('span', { class: 'sp' }),
         h('label', {}, h('input', { type: 'checkbox', checked: S.showCancelled, onchange: (e) => { S.showCancelled = e.target.checked; draw(); } }), 'mostrar cancelados')),
       h('div', { class: 'kpis six' }, kpi('Pedidos', String(sm.count)), kpi('Vendido', brl(sm.revenue), 'hot'), kpi('Ticket médio', brl(sm.ticket)), kpi('Taxas de entrega', brl(sm.fees)), kpi('Atrasados', String(sm.late), sm.late ? 'bad' : ''), kpi('Preparo médio', sm.avgPrep == null ? '—' : sm.avgPrep + ' min')),
@@ -191,9 +195,103 @@ function pedidosView() {
           ...(Object.keys(sm.payValue).length ? Object.entries(sm.payValue).map(([k, v]) => h('div', {}, h('span', {}, `${k} (${sm.pay[k]})`), h('b', {}, brl(v)))) : [h('p', { class: 'sync' }, 'Sem vendas ainda.')]),
           h('div', {}, h('span', {}, 'Entrega / Retirada'), h('b', {}, `${sm.delivery} / ${sm.pickup}`)), sm.cancelled ? h('div', {}, h('span', {}, 'Cancelados'), h('b', {}, String(sm.cancelled))) : null)),
         h('div', { class: 'card' }, h('h3', {}, 'Pedidos por hora'), h('div', { class: 'hours' }, ...bars), h('div', { class: 'hl' }, h('span', {}, '10h'), h('span', {}, '14h'), h('span', {}, '18h'), h('span', {}, '22h'))),
-        h('div', { class: 'card' }, h('h3', {}, 'Mais pedidos'), sm.top.length ? h('ul', { class: 'top-l' }, ...sm.top.map((t) => { const li = h('li', {}, h('span', {}, t.n), h('span', { class: 'q' }, t.q + 'x')); li.style.setProperty('--w', Math.round((t.q / topMax) * 100)); return li; })) : h('p', { class: 'sync' }, 'Sem pedidos ainda.')))),
+        h('div', { class: 'card' }, h('h3', {}, 'Mais pedidos'), sm.top.length ? h('ul', { class: 'top-l' }, ...sm.top.map((t) => { const li = h('li', {}, h('span', {}, t.n), h('span', { class: 'q' }, t.q + 'x')); li.style.setProperty('--w', Math.round((t.q / topMax) * 100)); return li; })) : h('p', { class: 'sync' }, 'Sem pedidos ainda.'))),
+      cmvView(sm)),
     rua ? h('p', { class: 'sync mt' }, `${rua} pedido(s) na rua agora. Veja na aba Entregas.`) : null,
   );
+}
+
+/* ---------- CMV (custo da mercadoria vendida) ---------- */
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const pctTxt = (p) => (p == null ? '—' : String(p).replace('.', ',') + '%');
+
+function cmvKpis(r) {
+  const lv = level(r.pct, meta());
+  return h('div', { class: 'kpis' },
+    kpi('CMV', brl(r.custo)),
+    kpi(`CMV % (meta ${meta()}%)`, pctTxt(r.pct), lv === 'ok' ? 'good' : lv === 'warn' ? 'hot' : lv),
+    kpi('Lucro bruto', brl(r.lucro), 'hot'));
+}
+function cmvNotes(r) {
+  return [
+    r.semCusto.q ? h('div', { class: 'warn mt' }, `⚠️ ${r.semCusto.q} item(ns) vendido(s) sem custo cadastrado (${brl(r.semCusto.venda)}) ficaram fora da conta. Cadastre em Ajustes → Custos dos pratos.`) : null,
+    level(r.pct, meta()) === 'bad' ? h('p', { class: 'note mt' }, 'CMV acima da meta: confira se algum custo subiu, se as porções estão maiores ou se vale ajustar o preço dos pratos com menor margem.') : null,
+  ];
+}
+function rankList(pratos) {
+  const com = pratos.filter((p) => p.lucro != null);
+  if (!com.length) return h('p', { class: 'sync' }, 'Cadastre os custos para ver a margem de cada prato.');
+  const max = Math.max(1, ...com.map((p) => p.lucro));
+  return h('ul', { class: 'top-l rank' }, ...com.map((p) => {
+    const li = h('li', { class: 'lv-' + level(p.pct, meta()) }, h('span', {}, `${p.n} · ${p.q}x`), h('span', { class: 'q' }, `${brl(p.lucro)} · CMV ${pctTxt(p.pct)}`));
+    li.style.setProperty('--w', Math.max(0, Math.round((p.lucro / max) * 100)));
+    return li;
+  }));
+}
+
+function loadMonth() {
+  const { from, to } = monthRange(S.day);
+  S.cmvMes = { loading: true };
+  draw();
+  let un = null, done = false;
+  un = S.store.onOrders(from, to, (list) => {
+    if (done) return; done = true; setTimeout(() => un && un(), 0);
+    S.cmvMes = { ...cmv(list, costMap()), pedidos: list.filter((o) => o.status !== 'cancelado').length, label: `${MONTHS[S.day.getMonth()]} de ${S.day.getFullYear()}` };
+    draw();
+  }, () => { done = true; S.cmvMes = { err: true }; draw(); });
+}
+
+function cmvView() {
+  const r = cmv(S.orders, costMap()), m = S.cmvMes;
+  const noCosts = !Object.keys(costMap()).length;
+  return h('div', { class: 'card cmv' },
+    h('h3', {}, '💰 CMV · custo da mercadoria vendida'),
+    noCosts
+      ? h('div', {}, h('p', { class: 'note' }, 'Para calcular o CMV, cadastre quanto custa fazer cada prato.'), h('button', { class: 'btn g sm mt', type: 'button', onclick: () => { S.tab = 'ajustes'; draw(); scrollTo(0, 0); } }, 'Cadastrar custos'))
+      : h('div', {},
+        h('p', { class: 'note' }, isToday() ? 'Hoje' : 'Neste dia', ` · vendido em comida (sem taxa de entrega): ${brl(r.venda + r.semCusto.venda)}`),
+        cmvKpis(r), ...cmvNotes(r),
+        h('div', { class: 'mt' },
+          !m ? h('button', { class: 'btn out sm', type: 'button', onclick: loadMonth }, `📅 Ver o mês de ${MONTHS[S.day.getMonth()]}`)
+          : m.loading ? h('p', { class: 'sync' }, 'Carregando o mês…')
+          : m.err ? h('div', { class: 'warn' }, 'Não consegui carregar o mês. Verifique a internet e tente de novo.', h('button', { class: 'btn out sm mt', type: 'button', onclick: loadMonth }, 'Tentar de novo'))
+          : h('div', { class: 'mes' },
+            h('h3', {}, `📅 Mês de ${m.label}`, h('button', { class: 'btn out sm', type: 'button', onclick: loadMonth }, 'Atualizar')),
+            h('p', { class: 'note' }, `${m.pedidos} pedido(s) até agora · vendido em comida: ${brl(m.venda + m.semCusto.venda)}`),
+            cmvKpis(m), ...cmvNotes(m),
+            h('h3', { class: 'mt' }, 'Lucro por prato no mês'),
+            h('p', { class: 'note' }, 'Do que mais deu lucro para o que menos deu. Vermelho = CMV acima da meta.'),
+            rankList(m.pratos)))));
+}
+
+function custosCard() {
+  const c = costMap(), cats = S.catalog.categorias;
+  const fmt = (v) => (v == null ? '' : String(v.toFixed(2)).replace('.', ','));
+  const filled = Object.keys(c).length, total = S.catalog.pratos.reduce((a, p) => a + p.tamanhos.length, 0);
+  return h('div', { class: 'card' }, h('h3', {}, '💰 Custos dos pratos (CMV)'),
+    h('p', { class: 'note' }, 'Quanto custa fazer cada prato (ingredientes + embalagem). Só você vê estes valores: o cliente nunca vê. Atualize quando o preço do fornecedor mudar.'),
+    h('div', { class: 'f mt' },
+      h('label', {}, 'Meta de CMV (%)', h('input', { id: 'c-meta', type: 'number', inputmode: 'numeric', min: 1, max: 100, value: meta() }), h('small', {}, 'Acima disso o painel avisa. Marmitaria costuma ficar entre 30% e 35%.')),
+      h('p', { class: 'sync' }, `${filled} de ${total} preços com custo cadastrado.`),
+      ...cats.map((cat) => {
+        const pr = S.catalog.pratos.filter((p) => p.cat === cat.id);
+        if (!pr.length) return null;
+        return h('details', { class: 'custos', open: S.custoOpen.has(cat.id), ontoggle: (e) => { e.target.open ? S.custoOpen.add(cat.id) : S.custoOpen.delete(cat.id); } },
+          h('summary', {}, `${cat.icone} ${cat.nome}`),
+          ...pr.map((p) => h('div', { class: 'crow' }, h('b', {}, p.nome),
+            h('div', { class: 'csz' }, ...p.tamanhos.map((t) => {
+              const k = costKey(p.id, t.id);
+              return h('label', {}, `${t.nome === 'Única' ? 'Custo' : t.nome} · vende ${brl(t.preco)}`,
+                h('input', { class: 'custoin', 'data-k': k, type: 'text', inputmode: 'decimal', placeholder: 'R$ 0,00', value: fmt(c[k]), 'aria-label': `Custo de ${p.nome} ${t.nome}` }));
+            })))));
+      }),
+      h('button', { class: 'btn g', type: 'button', onclick: () => {
+        const raw = {};
+        document.querySelectorAll('.custoin').forEach((i) => { if (parseCost(i.value) != null) raw[i.dataset.k] = i.value; });
+        const m = Math.min(100, Math.max(1, Number($('#c-meta').value) || DEFAULT_META));
+        document.activeElement && document.activeElement.blur();
+        saveCosts(raw, m);
+      } }, 'Salvar custos')));
 }
 
 function entregasView() {
@@ -248,6 +346,7 @@ function ajustesView() {
           h('button', { class: 'btn g sm', type: 'button', onclick: () => { const l = [...document.querySelectorAll('.motoin')].map((i) => i.value.trim().slice(0, 20)).filter(Boolean); l.length && saveTeam([...new Set(l)]); } }, 'Salvar nomes')))),
     h('div', { class: 'swrow' }, h('span', {}, h('b', {}, S.alarm ? '🔔 Repetir o aviso de pedido novo' : '🔕 Aviso só uma vez'), h('small', {}, 'Toca de novo a cada 45 segundos enquanto houver pedido novo sem atender. Vale só para este aparelho.')),
       h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(S.alarm), 'aria-label': 'Repetir aviso', onclick: () => { S.alarm = !S.alarm; localStorage.setItem('dm:alarm', S.alarm ? '1' : '0'); draw(); } }, h('i'))),
+    custosCard(),
     h('div', { class: 'card' }, h('h3', {}, '🎁 Lista VIP'), h('p', { class: 'note' }, 'Baixe a planilha com os contatos de quem entrou na lista.'),
       h('button', { class: 'btn out mt', type: 'button', onclick: exportLeads }, '📥 Baixar planilha')),
     h('div', { class: 'card' }, h('h3', {}, '👤 Conta'), h('p', { class: 'note' }, 'Você entrou como ' + S.user.email), h('button', { class: 'btn out mt', type: 'button', onclick: () => S.store.auth.signOut() }, 'Sair 🚪')),

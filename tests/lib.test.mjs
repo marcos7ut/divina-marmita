@@ -267,3 +267,49 @@ test('estatísticas: valor por forma de pagamento e Pix a conferir', () => {
   assert.equal(s.toConfirm, 1); assert.equal(s.toConfirmValue, 30);
   assert.equal(s.fees, 8.97);
 });
+
+import { cmv, cleanCosts, parseCost, level, monthRange, costKey } from '../assets/js/lib/cmv.js';
+
+test('CMV: custo dos itens vendidos, sem taxa de entrega e sem cancelados', () => {
+  const costs = { 'parm|M': 9, 'cola|Única': 2.5 };
+  const orders = [
+    { status: 'concluido', taxa: 5, total: 64, itens: [{ id: 'parm', n: 'Parmegiana', s: 'M', q: 2, p: 26 }, { id: 'cola', n: 'Coca', s: 'Única', q: 1, p: 7 }] },
+    { status: 'cancelado', taxa: 0, total: 26, itens: [{ id: 'parm', n: 'Parmegiana', s: 'M', q: 1, p: 26 }] },
+  ];
+  const r = cmv(orders, costs);
+  assert.equal(r.venda, 59);
+  assert.equal(r.custo, 20.5);
+  assert.equal(r.lucro, 38.5);
+  assert.equal(r.pct, 34.7);
+  assert.equal(r.semCusto.q, 0);
+  assert.equal(r.pratos[0].n, 'Parmegiana M');
+  assert.equal(r.pratos[0].lucro, 34);
+  assert.equal(r.pratos[1].n, 'Coca');
+});
+
+test('CMV: item sem custo fica fora do % e é avisado', () => {
+  const r = cmv([{ status: 'novo', itens: [{ id: 'parm', n: 'Parmegiana', s: 'M', q: 1, p: 26 }, { id: 'bife', n: 'Bife', s: 'P', q: 2, p: 20 }] }], { 'parm|M': 13 });
+  assert.equal(r.pct, 50);
+  assert.deepEqual(r.semCusto, { q: 2, venda: 40 });
+  assert.equal(r.pratos.at(-1).lucro, null);
+  assert.equal(cmv([], {}).pct, null);
+});
+
+test('CMV: custos digitados são lidos e limpos pelo catálogo', () => {
+  assert.equal(parseCost('9,50'), 9.5);
+  assert.equal(parseCost('R$ 12.3'), 12.3);
+  assert.equal(parseCost(''), null);
+  assert.equal(parseCost('abc'), null);
+  const p = catalog.pratos[0], k = costKey(p.id, p.tamanhos[0].id);
+  assert.deepEqual(cleanCosts(catalog, { [k]: '7,25', 'naoexiste|M': '3', [costKey(p.id, 'XX')]: '1' }), { [k]: 7.25 });
+});
+
+test('CMV: nível frente à meta e período do mês', () => {
+  assert.equal(level(30, 35), 'ok');
+  assert.equal(level(38, 35), 'warn');
+  assert.equal(level(41, 35), 'bad');
+  assert.equal(level(null, 35), '');
+  const now = new Date(2026, 11, 10, 15);
+  assert.deepEqual(monthRange(now, now), { from: new Date(2026, 11, 1).getTime(), to: new Date(2026, 11, 11).getTime() });
+  assert.deepEqual(monthRange(new Date(2026, 10, 5), now), { from: new Date(2026, 10, 1).getTime(), to: new Date(2026, 11, 1).getTime() });
+});

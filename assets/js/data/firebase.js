@@ -47,6 +47,9 @@ export async function createFirebaseStore(config) {
     },
     onTeam: (cb, onErr) => fs.onSnapshot(fs.doc(db, 'staff', 'team'), (s) => cb(s.exists() ? s.data() : null), (e) => onErr && onErr(e)),
     setTeam: (v) => fs.setDoc(fs.doc(db, 'staff', 'team'), v),
+    // Custos dos pratos (CMV): só o dono lê e grava; o cliente nunca vê.
+    onCosts: (cb, onErr) => fs.onSnapshot(fs.doc(db, 'staff', 'costs'), (s) => cb(s.exists() ? s.data() : null), (e) => onErr && onErr(e)),
+    setCosts: (v) => fs.setDoc(fs.doc(db, 'staff', 'costs'), v),
     setMenu: (v) => fs.setDoc(cfg('menu'), v),
     setOps: (v) => fs.setDoc(cfg('ops'), v),
     setPlan: (v) => fs.setDoc(cfg('plan'), v),

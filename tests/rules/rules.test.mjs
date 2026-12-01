@@ -106,6 +106,19 @@ test('equipe (entregadores): só o dono lê e grava', async () => {
   await assertFails(getDoc(doc(anon(), 'staff/team')));
 });
 
+test('custos dos pratos (CMV): só o dono lê e grava, e o formato é validado', async () => {
+  const ok = { custos: { 'parm|M': 9.5 }, meta: 35, t: Date.now() };
+  await assertFails(setDoc(doc(anon(), 'staff/costs'), ok));
+  await assertFails(setDoc(doc(stranger(), 'staff/costs'), ok));
+  await assertSucceeds(setDoc(doc(owner(), 'staff/costs'), ok));
+  await assertSucceeds(getDoc(doc(owner(), 'staff/costs')));
+  await assertFails(getDoc(doc(anon(), 'staff/costs')));
+  await assertFails(getDoc(doc(stranger(), 'staff/costs')));
+  await assertFails(setDoc(doc(owner(), 'staff/costs'), { ...ok, meta: 0 }));
+  await assertFails(setDoc(doc(owner(), 'staff/costs'), { ...ok, extra: 1 }));
+  await assertFails(setDoc(doc(owner(), 'staff/outro'), { a: 1 }));
+});
+
 test('qualquer outra coleção é negada', async () => {
   await assertFails(getDoc(doc(owner(), 'segredos/x')));
   await assertFails(setDoc(doc(owner(), 'segredos/x'), { a: 1 }));
