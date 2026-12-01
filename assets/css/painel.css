@@ -178,3 +178,15 @@ details.resumo{margin-top:16px}details.resumo>summary{cursor:pointer;font-weight
 .empty2{color:var(--mut);font-size:.88rem;padding:6px 2px}
 .sec2{margin:20px 0 6px;font-size:1.1rem}
 .mrow{display:flex;gap:8px;align-items:center;margin:6px 0}.mrow input{flex:1}
+/* CMV */
+.kpi.good b{color:#7be3a5}
+.cmv .mes{border-top:1px solid var(--line);padding-top:12px}
+.cmv .mes h3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rank li.lv-bad .q{color:#ff8a8a}.rank li.lv-bad::before{background:#ff8a8a}
+.custos{border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.custos summary{cursor:pointer;font-weight:700;padding:4px 0}
+.crow{padding:8px 0;border-top:1px solid var(--line)}
+.crow b{display:block;font-size:.9rem;margin-bottom:6px}
+.csz{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.csz label{font-size:.75rem;color:var(--mut)}
+.cmv .kpi b{font-size:1.1rem;white-space:nowrap}

@@ -63,9 +63,18 @@ service cloud.firestore {
         && d.eta.min is int && d.eta.max is int && d.eta.min >= 0 && d.eta.max <= 600;
     }
 
-    // ---------- Equipe (nomes dos entregadores): só o dono ----------
+    // ---------- Equipe e custos dos pratos (CMV): só o dono ----------
     match /staff/{docId} {
-      allow read, write: if isOwner() && docId == 'team';
+      allow read: if isOwner() && docId in ['team', 'costs'];
+      allow write: if isOwner() && (docId == 'team' || (docId == 'costs' && validCosts()));
+    }
+
+    function validCosts() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['custos', 'meta', 't'])
+        && d.custos is map && d.custos.size() <= 300
+        && d.meta is number && d.meta > 0 && d.meta <= 100
+        && d.t is int;
     }
 
     // ---------- Lista VIP ----------
