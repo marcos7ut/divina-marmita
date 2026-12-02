@@ -1,6 +1,7 @@
 import { h, fill } from '../lib/dom.js';
 import { brl } from '../lib/money.js';
 import { costKey } from '../lib/cmv.js';
+import { loadExample } from './exemplo.js';
 import { parseNum as parseCost, UNITS, FAIXA, unitPrice, recipeCost, analyze, overview, fixoPorMarmita, cleanFicha, leftGreen, newId } from '../lib/ficha.js';
 
 /**
@@ -17,7 +18,7 @@ export function renderFicha(root, S, { draw, toast, guard }) {
   const tabs = [['geral', '📋 Visão geral'], ['calc', '🧮 Calcular marmita'], ['ing', '🥕 Ingredientes'], ['fixos', '🏠 Custos fixos']];
   const save = (raw, msg) => guard(S.store.setFicha({ ...cleanFicha(S.catalog, raw), t: Date.now() }), msg);
   const go = (t, extra = {}) => { Object.assign(S, { ftab: t }, extra); draw(); scrollTo(0, 0); };
-  const ctx = { S, f, ings, save, go, draw, toast };
+  const ctx = { S, f, ings, save, go, draw, toast, demo: demoCard(S, toast, draw) };
   const view = S.ftab === 'calc' ? calcView(ctx) : S.ftab === 'ing' ? ingView(ctx) : S.ftab === 'fixos' ? fixosView(ctx) : geralView(ctx);
   fill(root,
     h('p', { class: 'hello' }, '🧮 Aqui você descobre ', h('b', {}, 'quanto custa cada marmita'), ' e ', h('b', {}, 'por quanto precisa vender'), '. ',
@@ -27,18 +28,33 @@ export function renderFicha(root, S, { draw, toast, guard }) {
 }
 
 /* ---------- Visão geral: todos os pratos coloridos ---------- */
-function geralView({ S, f, ings, go }) {
+/** Só no modo demonstração: carrega um exemplo pronto para apresentar o painel. */
+function demoCard(S, toast, draw) {
+  if (S.store.mode !== 'demo') return null;
+  return h('div', { class: 'card demo-ex' },
+    h('h3', {}, '🎬 Quer ver funcionando?'),
+    h('p', { class: 'note' }, 'Carrega um exemplo pronto: ingredientes com preços de mercado, 8 marmitas montadas, custos fixos e pedidos de exemplo. Fica só neste navegador; nada vai para o site de verdade.'),
+    h('button', { class: 'btn g mt', type: 'button', onclick: async (e) => {
+      if (S.ficha && Object.keys(S.ficha.ing || {}).length && !window.confirm('Isso troca a ficha deste navegador pelo exemplo. Continuar?')) return;
+      e.target.disabled = true;
+      try { await loadExample(S.store, S.catalog); S.ingDraft = null; S.fdraft = null; S.ftab = 'geral'; toast('Exemplo carregado! Toque num prato para ver a conta.'); }
+      catch { toast('Não consegui carregar o exemplo.'); }
+      draw();
+    } }, '✨ Carregar exemplo'));
+}
+
+function geralView({ S, f, ings, go, demo }) {
   const rows = overview(S.catalog, f);
   const order = { red: 0, yellow: 1, green: 2 };
   const com = rows.filter((r) => !r.sem).sort((a, b) => order[a.cor] - order[b.cor] || (b.pct || 0) - (a.pct || 0));
   const sem = rows.filter((r) => r.sem);
   const count = (c) => com.filter((r) => r.cor === c).length;
-  if (!Object.keys(ings).length) return h('div', { class: 'card' }, h('h3', {}, 'Vamos começar'),
+  if (!Object.keys(ings).length) return h('div', {}, demo, h('div', { class: 'card' }, h('h3', {}, 'Vamos começar'),
     h('ol', { class: 'steps' },
       h('li', {}, h('b', {}, 'Ingredientes: '), 'cadastre o que você compra e quanto pagou (ex.: arroz, 5 kg, R$ 28).'),
       h('li', {}, h('b', {}, 'Custos fixos: '), 'gás, aluguel, luz, salários… por mês.'),
       h('li', {}, h('b', {}, 'Calcular marmita: '), 'monte cada prato com as quantidades.')),
-    h('button', { class: 'btn g mt', type: 'button', onclick: () => go('ing') }, '🥕 Cadastrar ingredientes'));
+    h('button', { class: 'btn g mt', type: 'button', onclick: () => go('ing') }, '🥕 Cadastrar ingredientes')));
   return h('div', {},
     h('div', { class: 'kpis fsum' }, h('div', { class: 'kpi fx-red' }, h('small', {}, '🔴 Prejuízo'), h('b', {}, String(count('red')))),
       h('div', { class: 'kpi fx-yellow' }, h('small', {}, '🟡 Zero a zero'), h('b', {}, String(count('yellow')))),
@@ -48,7 +64,8 @@ function geralView({ S, f, ings, go }) {
       h('span', { class: 'fn' }, h('b', {}, r.n), h('small', {}, `custa ${brl(r.custo)} · vende ${brl(r.preco)} · ${r.lucro < 0 ? 'perde ' + brl(-r.lucro) : 'sobra ' + brl(r.lucro)}`)),
       h('span', { class: 'fp' }, COR[r.cor] + ' ' + pctTxt(r.pct))))) : h('p', { class: 'note' }, 'Nenhuma marmita calculada ainda. Toque em um prato abaixo para montar a ficha.'),
     sem.length ? h('details', { class: 'custos mt' }, h('summary', {}, `⚪ Sem ficha (${sem.length})`),
-      h('div', { class: 'flist' }, ...sem.map((r) => h('button', { class: 'frow', type: 'button', onclick: () => go('calc', { fsel: r.k, fdraft: null }) }, h('span', { class: 'fn' }, h('b', {}, r.n), h('small', {}, 'vende ' + brl(r.preco))), h('span', { class: 'fp' }, 'Montar →'))))) : null);
+      h('div', { class: 'flist' }, ...sem.map((r) => h('button', { class: 'frow', type: 'button', onclick: () => go('calc', { fsel: r.k, fdraft: null }) }, h('span', { class: 'fn' }, h('b', {}, r.n), h('small', {}, 'vende ' + brl(r.preco))), h('span', { class: 'fp' }, 'Montar →'))))) : null,
+    demo);
 }
 
 /* ---------- Calcular marmita ---------- */
@@ -122,6 +139,7 @@ function resultBox(nome, a, precoCardapio, temFixos, faltando) {
     h('div', { class: 'fsug' },
       h('p', {}, '💡 Preço sugerido: ', h('b', {}, `${brl(a.sugMin)} a ${brl(a.sugMax)}`)),
       h('p', {}, '⚖️ Zero a zero: ', h('b', {}, brl(a.zero)), ' (abaixo disso, prejuízo)'),
+      a.preco > 0 && a.sugMin > a.preco * 1.4 ? h('p', { class: 'fdica' }, '👉 Difícil cobrar tudo isso? Então o caminho é ', h('b', {}, 'baixar o custo'), ': porção um pouco menor, um ingrediente mais barato ou tirar algum item que vai junto.') : null,
       a.preco !== precoCardapio ? h('p', { class: 'sync' }, `Simulando ${brl(a.preco)} (no cardápio: ${brl(precoCardapio)})`) : null),
     faltando ? h('p', { class: 'warn' }, `⚠️ ${faltando} linha(s) sem quantidade ou com ingrediente apagado não entraram na conta.`) : null,
     !temFixos ? h('p', { class: 'note' }, 'Dica: cadastre os custos fixos para o vermelho mostrar o prejuízo de verdade.') : null);
