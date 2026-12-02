@@ -1,7 +1,7 @@
 import { cents } from './money.js';
 
-/** Meta padrão de CMV (% do que foi vendido em comida). Faixa ideal de marmitaria: 25% a 30%. */
-export const DEFAULT_META = 30;
+/** Meta padrão de CMV (% do que foi vendido em comida). Em marmitaria, 30% a 35% é o normal de quem está saudável. */
+export const DEFAULT_META = 35;
 
 /** Chave do custo de um item: prato + tamanho, igual ao carrinho (ex.: "parm|M"). */
 export const costKey = (id, size) => `${id}|${size}`;

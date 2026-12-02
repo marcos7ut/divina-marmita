@@ -1,28 +1,31 @@
 import { h, fill } from '../lib/dom.js';
 import { brl } from '../lib/money.js';
-import { costKey } from '../lib/cmv.js';
+import { costKey, DEFAULT_META } from '../lib/cmv.js';
 import { loadExample } from './exemplo.js';
-import { parseNum as parseCost, UNITS, FAIXA, unitPrice, recipeCost, analyze, overview, fixoPorMarmita, cleanFicha, leftGreen, newId } from '../lib/ficha.js';
+import { parseNum as parseCost, UNITS, FOLGA, unitPrice, recipeCost, analyze, overview, fixoPorMarmita, cleanFicha, leftGreen, newId } from '../lib/ficha.js';
 
 /**
  * Aba "Custos": ficha técnica de cada marmita.
  * Ingredientes (o que comprou e quanto pagou) → receita de cada prato → custo, CMV % e preço sugerido,
- * com cor: vermelho = prejuízo, amarelo = zero a zero, verde = faixa ideal (25% a 30%).
+ * com cor: vermelho = prejuízo, amarelo = atenção (acima da meta), verde = dentro da meta de CMV do dono (padrão 35%).
  */
 const pctTxt = (p) => (p == null ? '—' : String(p).replace('.', ',') + '%');
 const dec = (v) => (v == null || v === '' ? '' : String(v).replace('.', ','));
 const COR = { red: '🔴', yellow: '🟡', green: '🟢' };
+/** Meta de CMV do dono (Ajustes → Custos dos pratos). Vale para as cores, a barra e o preço sugerido. */
+export const metaOf = (S) => Math.min(90, Math.max(5, Number(S.costs && S.costs.meta) || DEFAULT_META));
 
 export function renderFicha(root, S, { draw, toast, guard }) {
   const f = S.ficha || {}, ings = f.ing || {};
   const tabs = [['geral', '📋 Visão geral'], ['calc', '🧮 Calcular marmita'], ['ing', '🥕 Ingredientes'], ['fixos', '🏠 Custos fixos']];
   const save = (raw, msg) => guard(S.store.setFicha({ ...cleanFicha(S.catalog, raw), t: Date.now() }), msg);
   const go = (t, extra = {}) => { Object.assign(S, { ftab: t }, extra); draw(); scrollTo(0, 0); };
-  const ctx = { S, f, ings, save, go, draw, toast, demo: demoCard(S, toast, draw) };
+  const meta = metaOf(S);
+  const ctx = { S, f, ings, save, go, draw, toast, meta, demo: demoCard(S, toast, draw) };
   const view = S.ftab === 'calc' ? calcView(ctx) : S.ftab === 'ing' ? ingView(ctx) : S.ftab === 'fixos' ? fixosView(ctx) : geralView(ctx);
   fill(root,
     h('p', { class: 'hello' }, '🧮 Aqui você descobre ', h('b', {}, 'quanto custa cada marmita'), ' e ', h('b', {}, 'por quanto precisa vender'), '. ',
-      h('b', {}, '🔴 Vermelho'), ' = prejuízo · ', h('b', {}, '🟡 Amarelo'), ' = zero a zero · ', h('b', {}, '🟢 Verde'), ` = faixa ideal (CMV de ${FAIXA.min}% a ${FAIXA.max}%).`),
+      h('b', {}, '🔴 Vermelho'), ' = prejuízo · ', h('b', {}, '🟡 Amarelo'), ' = atenção · ', h('b', {}, '🟢 Verde'), ` = dentro da meta (CMV até ${meta}%). A meta muda em Ajustes.`),
     h('div', { class: 'ftabs', role: 'group', 'aria-label': 'Seção' }, ...tabs.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(S.ftab === k), onclick: () => go(k) }, l))),
     view);
 }
@@ -43,8 +46,8 @@ function demoCard(S, toast, draw) {
     } }, '✨ Carregar exemplo'));
 }
 
-function geralView({ S, f, ings, go, demo }) {
-  const rows = overview(S.catalog, f);
+function geralView({ S, f, ings, go, demo, meta }) {
+  const rows = overview(S.catalog, f, meta);
   const order = { red: 0, yellow: 1, green: 2 };
   const com = rows.filter((r) => !r.sem).sort((a, b) => order[a.cor] - order[b.cor] || (b.pct || 0) - (a.pct || 0));
   const sem = rows.filter((r) => r.sem);
@@ -57,8 +60,8 @@ function geralView({ S, f, ings, go, demo }) {
     h('button', { class: 'btn g mt', type: 'button', onclick: () => go('ing') }, '🥕 Cadastrar ingredientes')));
   return h('div', {},
     h('div', { class: 'kpis fsum' }, h('div', { class: 'kpi fx-red' }, h('small', {}, '🔴 Prejuízo'), h('b', {}, String(count('red')))),
-      h('div', { class: 'kpi fx-yellow' }, h('small', {}, '🟡 Zero a zero'), h('b', {}, String(count('yellow')))),
-      h('div', { class: 'kpi fx-green' }, h('small', {}, '🟢 Ideal'), h('b', {}, String(count('green'))))),
+      h('div', { class: 'kpi fx-yellow' }, h('small', {}, '🟡 Atenção'), h('b', {}, String(count('yellow')))),
+      h('div', { class: 'kpi fx-green' }, h('small', {}, '🟢 Na meta'), h('b', {}, String(count('green'))))),
     !(f.fixos && f.fixos.mes > 0) ? h('div', { class: 'warn' }, '⚠️ Sem custos fixos cadastrados, o vermelho só considera os ingredientes. ', h('button', { class: 'btn out sm', type: 'button', onclick: () => go('fixos') }, 'Cadastrar custos fixos')) : null,
     com.length ? h('div', { class: 'flist' }, ...com.map((r) => h('button', { class: 'frow fx-' + r.cor, type: 'button', onclick: () => go('calc', { fsel: r.k, fdraft: null }) },
       h('span', { class: 'fn' }, h('b', {}, r.n), h('small', {}, `custa ${brl(r.custo)} · vende ${brl(r.preco)} · ${r.lucro < 0 ? 'perde ' + brl(-r.lucro) : 'sobra ' + brl(r.lucro)}`)),
@@ -71,7 +74,7 @@ function geralView({ S, f, ings, go, demo }) {
 /* ---------- Calcular marmita ---------- */
 function sizes(S) { return S.catalog.pratos.flatMap((p) => p.tamanhos.map((t) => ({ k: costKey(p.id, t.id), p, t, n: p.nome + (t.nome === 'Única' ? '' : ' ' + t.nome) }))); }
 
-function calcView({ S, f, ings, save, go, draw, toast }) {
+function calcView({ S, f, ings, save, go, draw, toast, meta }) {
   const all = sizes(S);
   const sel = all.find((x) => x.k === S.fsel) || all[0];
   S.fsel = sel.k;
@@ -89,7 +92,7 @@ function calcView({ S, f, ings, save, go, draw, toast }) {
   const lineCost = (r) => { const ing = ings[r.i], up = ing && unitPrice(ing); return up != null && r.q > 0 ? brl(up * r.q) : '—'; };
   const refresh = () => {
     const rc = recipeCost(d.rows, ings);
-    fill(res, resultBox(sel.n, analyze(Number(d.preco) || 0, rc.custo, f.fixos), sel.t.preco, !!(f.fixos && f.fixos.mes > 0), rc.faltando.length));
+    fill(res, resultBox(sel.n, analyze(Number(d.preco) || 0, rc.custo, f.fixos, meta), sel.t.preco, !!(f.fixos && f.fixos.mes > 0), rc.faltando.length));
     res.parentNode && res.parentNode.querySelectorAll('.fl-c').forEach((el, i) => { el.textContent = lineCost(d.rows[i]); });
   };
   const rows = d.rows.map((r, idx) => {
@@ -121,8 +124,10 @@ function calcView({ S, f, ings, save, go, draw, toast }) {
 }
 
 function resultBox(nome, a, precoCardapio, temFixos, faltando) {
-  const bar = h('div', { class: 'fbar' }, h('i'), h('span', { class: 'm25' }, '25%'), h('span', { class: 'm30' }, '30%'));
-  bar.style.setProperty('--w', Math.min(100, Math.round(((a.pct || 0) / 60) * 100)));
+  const pos = (p) => Math.min(100, Math.round((p / 60) * 1000) / 10); // a barra vai de 0% a 60% de CMV
+  const mark = (p, cls) => { const m = h('span', { class: 'mk ' + cls }, h('small', {}, p + '%')); m.style.setProperty('--p', pos(p)); return m; };
+  const bar = h('div', { class: 'fbar' }, h('i'), mark(a.alvo, 'alvo'), mark(a.meta, 'meta'));
+  bar.style.setProperty('--w', pos(a.pct || 0));
   const line = (l, v, cls = '') => h('div', { class: cls }, h('span', {}, l), h('b', {}, v));
   return h('div', { class: 'fres fx-' + (a.cor || 'none') },
     h('h4', {}, nome),
@@ -138,6 +143,7 @@ function resultBox(nome, a, precoCardapio, temFixos, faltando) {
       line(a.lucro < 0 ? 'Prejuízo por marmita' : 'Sobra por marmita', brl(Math.abs(a.lucro)), 'tot')),
     h('div', { class: 'fsug' },
       h('p', {}, '💡 Preço sugerido: ', h('b', {}, `${brl(a.sugMin)} a ${brl(a.sugMax)}`)),
+      h('p', { class: 'sync' }, `O menor deixa a marmita no verde (CMV ${a.meta}%). O maior mira ${a.alvo}%, deixando folga de ${FOLGA} pontos para perdas e desperdício.`),
       h('p', {}, '⚖️ Zero a zero: ', h('b', {}, brl(a.zero)), ' (abaixo disso, prejuízo)'),
       a.preco > 0 && a.sugMin > a.preco * 1.4 ? h('p', { class: 'fdica' }, '👉 Difícil cobrar tudo isso? Então o caminho é ', h('b', {}, 'baixar o custo'), ': porção um pouco menor, um ingrediente mais barato ou tirar algum item que vai junto.') : null,
       a.preco !== precoCardapio ? h('p', { class: 'sync' }, `Simulando ${brl(a.preco)} (no cardápio: ${brl(precoCardapio)})`) : null),
@@ -173,7 +179,7 @@ function ingView({ S, f, save, draw, toast }) {
         const ing = Object.fromEntries(list.map((x) => [x.id, { n: x.n, u: x.u, qtd: x.qtd, preco: x.preco }]));
         const next = cleanFicha(S.catalog, { ...f, ing });
         const dropped = list.length - Object.keys(next.ing).length;
-        const out = leftGreen(S.catalog, f, next);
+        const out = leftGreen(S.catalog, f, next, metaOf(S));
         S.ingDraft = null;
         await save(next, 'Ingredientes salvos. As marmitas foram recalculadas.');
         if (dropped) toast(`${dropped} ingrediente(s) sem nome, quantidade ou preço não foram salvos.`);

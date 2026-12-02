@@ -275,7 +275,7 @@ function custosCard() {
   return h('div', { class: 'card' }, h('h3', {}, '💰 Custos dos pratos (CMV)'),
     h('p', { class: 'note' }, 'Quanto custa fazer cada prato (ingredientes + embalagem). Só você vê estes valores: o cliente nunca vê. O jeito mais fácil e certo é montar a ficha na aba ', h('b', {}, '🧮 Custos'), ': o custo vem dos ingredientes e aparece aqui sozinho. Use os campos abaixo só para pratos sem ficha.'),
     h('div', { class: 'f mt' },
-      h('label', {}, 'Meta de CMV (%)', h('input', { id: 'c-meta', type: 'number', inputmode: 'numeric', min: 1, max: 100, value: meta() }), h('small', {}, 'Acima disso o painel avisa. Faixa ideal de marmitaria: 25% a 30%.')),
+      h('label', {}, 'Meta de CMV (%)', h('input', { id: 'c-meta', type: 'number', inputmode: 'numeric', min: 1, max: 100, value: meta() }), h('small', {}, 'Vale para as cores da calculadora (aba Custos) e para o CMV do dia e do mês. Em marmitaria, 30% a 35% é o normal.')),
       h('p', { class: 'sync' }, `${filled} de ${total} preços com custo cadastrado.`),
       ...cats.map((cat) => {
         const pr = S.catalog.pratos.filter((p) => p.cat === cat.id);

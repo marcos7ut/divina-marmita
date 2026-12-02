@@ -328,7 +328,7 @@ test('ficha: preço por grama/ml/unidade e custo da receita', () => {
   assert.equal(r.faltando.length, 2);
 });
 
-test('ficha: cores — vermelho prejuízo, amarelo zero a zero, verde faixa ideal', () => {
+test('ficha: cores — vermelho prejuízo, amarelo acima da meta, verde dentro da meta', () => {
   const fx = { mes: 3000, marmitas: 1000, taxa: 0 }; // R$ 3 de fixo por marmita
   const verde = analyze(30, 8.4, fx);
   assert.equal(verde.pct, 28);
@@ -340,8 +340,12 @@ test('ficha: cores — vermelho prejuízo, amarelo zero a zero, verde faixa idea
   assert.equal(vermelho.cor, 'red');
   assert.equal(vermelho.lucro, -1.4);
   assert.match(vermelho.msg, /PERDE R\$ 1,40/);
-  assert.equal(analyze(40, 8, {}).cor, 'green'); // 20%: margem ótima
-  assert.match(analyze(40, 8, {}).msg, /ótima/);
+  assert.equal(analyze(40, 8, {}).cor, 'green'); // 20%: com folga
+  assert.match(analyze(40, 8, {}).msg, /folga/);
+  assert.equal(analyze(30, 10, {}).cor, 'green'); // 33,3%: dentro da meta padrão de 35%
+  assert.match(analyze(30, 10, {}).msg, /até 35%/);
+  assert.equal(analyze(30, 10, {}, 30).cor, 'yellow'); // dono mais exigente: meta 30%
+  assert.equal(analyze(30, 10, {}, 30).meta, 30);
 });
 
 test('ficha: zero a zero e preço sugerido consideram fixos e taxa', () => {
@@ -349,8 +353,9 @@ test('ficha: zero a zero e preço sugerido consideram fixos e taxa', () => {
   assert.equal(a.fixo, 4);
   assert.equal(a.taxa, 1.25);
   assert.equal(a.zero, 10.53); // (6 + 4) / 0,95
-  assert.equal(a.sugMin, 20); // 6 / 0,30
-  assert.equal(a.sugMax, 24); // 6 / 0,25
+  assert.equal(a.sugMin, 17.14); // 6 / 0,35: mínimo para ficar no verde
+  assert.equal(a.sugMax, 20); // 6 / 0,30: meta − 5 pontos de folga para perdas
+  assert.equal(a.alvo, 30);
   const caro = analyze(10, 6, { mes: 20000, marmitas: 1000 }); // fixo R$ 20: sugestão nunca abaixo do zero a zero
   assert.equal(caro.sugMin, 26);
 });

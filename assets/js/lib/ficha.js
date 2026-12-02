@@ -1,5 +1,5 @@
 import { cents } from './money.js';
-import { costKey } from './cmv.js';
+import { costKey, DEFAULT_META } from './cmv.js';
 
 /**
  * Ficha técnica: custo de cada marmita a partir dos ingredientes.
@@ -9,8 +9,11 @@ import { costKey } from './cmv.js';
  * Fixos: { mes: R$ por mês (gás, aluguel, luz, salários…), marmitas: vendidas por mês, taxa: % da maquininha }
  */
 export const UNITS = { kg: { base: 'g', mult: 1000 }, L: { base: 'ml', mult: 1000 }, un: { base: 'un', mult: 1 } };
-/** Faixa ideal de CMV (só ingredientes + embalagem) para marmitaria. */
-export const FAIXA = { min: 25, max: 30 };
+/**
+ * A ficha calcula o CMV TEÓRICO (a marmita perfeita). Na prática, perdas e desperdício somam 3 a 5 pontos.
+ * Por isso o preço sugerido mira FOLGA pontos abaixo da meta: assim o CMV real do mês fica dentro dela.
+ */
+export const FOLGA = 5;
 
 /** Lê número digitado ("1.250,50", "150", "3,5"). Vazio, negativo ou inválido = null. */
 export function parseNum(v, max = 1e7) {
@@ -50,10 +53,12 @@ export const fixoPorMarmita = (fx) => (fx && fx.mes > 0 && fx.marmitas > 0 ? fx.
 /**
  * Analisa um preço de venda.
  * - vermelho: o preço não cobre ingredientes + parte dos fixos + taxa → prejuízo em cada marmita
- * - amarelo:  cobre, mas o CMV passou de 30% → sobra pouco ("zero a zero")
- * - verde:    CMV de 25% a 30% (faixa ideal) — ou abaixo de 25% (margem ótima)
+ * - amarelo:  cobre os custos, mas o CMV passou da meta → atenção
+ * - verde:    CMV até a meta (padrão 35%, ajustável pelo dono em Ajustes)
  */
-export function analyze(preco, custo, fx = {}) {
+export function analyze(preco, custo, fx = {}, meta = DEFAULT_META) {
+  meta = Math.min(90, Math.max(5, Number(meta) || DEFAULT_META));
+  const alvo = Math.max(1, meta - FOLGA);
   const taxaPct = Math.min(50, Math.max(0, Number(fx.taxa) || 0)) / 100;
   const fixo = fixoPorMarmita(fx);
   const taxa = preco * taxaPct;
@@ -61,18 +66,18 @@ export function analyze(preco, custo, fx = {}) {
   const lucro = preco - total;
   const pct = preco > 0 ? Math.round((custo / preco) * 1000) / 10 : null;
   const zero = (custo + fixo) / (1 - taxaPct);
-  const sugMin = Math.max(custo / (FAIXA.max / 100), zero);
-  const sugMax = Math.max(custo / (FAIXA.min / 100), sugMin);
-  const cor = !(preco > 0) ? '' : lucro < 0 ? 'red' : pct > FAIXA.max ? 'yellow' : 'green';
+  const sugMin = Math.max(custo / (meta / 100), zero);
+  const sugMax = Math.max(custo / (alvo / 100), sugMin);
+  const cor = !(preco > 0) ? '' : lucro < 0 ? 'red' : pct > meta ? 'yellow' : 'green';
   const msg = cor === 'red' ? `Você PERDE ${fmt(-lucro)} em cada marmita`
-    : cor === 'yellow' ? 'Zero a zero: quase não sobra lucro'
-    : cor === 'green' ? (pct < FAIXA.min ? 'Margem ótima (CMV abaixo de 25%)' : 'Na faixa ideal (25% a 30%)') : '';
-  return { preco: cents(preco), custo: cents(custo), fixo: cents(fixo), taxa: cents(taxa), total: cents(total), lucro: cents(lucro), pct, zero: cents(zero), sugMin: cents(sugMin), sugMax: cents(sugMax), cor, msg };
+    : cor === 'yellow' ? `Atenção: a comida pesa demais no preço (CMV acima de ${meta}%)`
+    : cor === 'green' ? (pct <= alvo ? `Ótimo: dentro da meta e com folga para perdas` : `Dentro da meta (CMV até ${meta}%)`) : '';
+  return { preco: cents(preco), custo: cents(custo), fixo: cents(fixo), taxa: cents(taxa), total: cents(total), lucro: cents(lucro), pct, zero: cents(zero), sugMin: cents(sugMin), sugMax: cents(sugMax), cor, msg, meta, alvo };
 }
 const fmt = (n) => 'R$ ' + cents(n).toFixed(2).replace('.', ',');
 
 /** Todos os pratos/tamanhos do catálogo com a análise (para a visão geral). */
-export function overview(catalog, ficha) {
+export function overview(catalog, ficha, meta = DEFAULT_META) {
   const f = ficha || {}, ings = f.ing || {}, rec = f.rec || {};
   const out = [];
   for (const p of catalog.pratos) for (const t of p.tamanhos) {
@@ -80,7 +85,7 @@ export function overview(catalog, ficha) {
     const n = p.nome + (t.nome === 'Única' ? '' : ' ' + t.nome);
     if (!rows || !rows.length) { out.push({ k, n, cat: p.cat, preco: t.preco, sem: true }); continue; }
     const rc = recipeCost(rows, ings);
-    out.push({ k, n, cat: p.cat, preco: t.preco, sem: false, faltando: rc.faltando.length, ...analyze(t.preco, rc.custo, f.fixos) });
+    out.push({ k, n, cat: p.cat, preco: t.preco, sem: false, faltando: rc.faltando.length, ...analyze(t.preco, rc.custo, f.fixos, meta) });
   }
   return out;
 }
@@ -93,9 +98,9 @@ export function fichaCosts(catalog, ficha) {
 }
 
 /** Pratos que estavam verdes e deixaram de estar (alerta após mudar preço de ingrediente). */
-export function leftGreen(catalog, before, after) {
-  const was = new Map(overview(catalog, before).map((r) => [r.k, r.cor]));
-  return overview(catalog, after).filter((r) => !r.sem && was.get(r.k) === 'green' && r.cor !== 'green');
+export function leftGreen(catalog, before, after, meta = DEFAULT_META) {
+  const was = new Map(overview(catalog, before, meta).map((r) => [r.k, r.cor]));
+  return overview(catalog, after, meta).filter((r) => !r.sem && was.get(r.k) === 'green' && r.cor !== 'green');
 }
 
 /** Limpa a ficha antes de salvar: só campos conhecidos, números válidos, receitas de pratos que existem. */
