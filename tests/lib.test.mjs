@@ -382,3 +382,20 @@ test('ficha: limpeza antes de salvar e leitura de números brasileiros', () => {
   assert.deepEqual(c.rec, { [k]: [{ i: 'ok', q: 150 }] });
   assert.deepEqual(c.fixos, { mes: 6500, marmitas: 1500, taxa: 3.5 });
 });
+
+import { EXEMPLO, loadExample } from '../assets/js/painel/exemplo.js';
+
+test('exemplo de demonstração: 1 vermelho, 2 amarelos, resto verde, e pedidos válidos', async () => {
+  const saved = {}, orders = [];
+  const store = { setFicha: async (v) => Object.assign(saved, v), createOrder: async (o) => orders.push(o) };
+  const n = await loadExample(store, catalog, new Date(2026, 11, 3, 15, 0));
+  const ov = overview(catalog, saved).filter((r) => !r.sem);
+  assert.equal(ov.length, Object.keys(EXEMPLO.rec).length);
+  assert.deepEqual(ov.filter((r) => r.cor === 'red').map((r) => r.k), ['pdia|Única']);
+  assert.equal(ov.filter((r) => r.cor === 'yellow').length, 2);
+  assert.equal(ov.filter((r) => r.cor === 'green').length, ov.length - 3);
+  assert.equal(Object.keys(saved.ing).length, Object.keys(EXEMPLO.ing).length);
+  assert.equal(orders.length, n);
+  assert.equal(n, 8 + 2 * 4);
+  assert.ok(orders.every((o) => o.status === 'concluido' && o.itens.length && o.t < new Date(2026, 11, 4).getTime()));
+});
