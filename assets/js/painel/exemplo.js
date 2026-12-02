@@ -31,7 +31,7 @@ export const EXEMPLO = {
     'pdia|Única': [['contrafile', 200], ['arroz', 150], ['feijao', 120], ['calabresa', 40], ['ovo', 1], ['farofa', 30], ['coca', 1], ['emb', 1]],
     // 🟡
     'lagarto|M': [['lagarto', 180], ['arroz', 150], ['feijao', 100], ['macarrao', 60], ['farofa', 30], ['emb', 1]],
-    'parm|G': [['frango', 230], ['arroz', 200], ['feijao', 130], ['molho', 60], ['queijo', 40], ['emb', 1]],
+    'parm|G': [['frango', 260], ['arroz', 200], ['feijao', 130], ['molho', 60], ['queijo', 60], ['emb', 1]],
     // 🟢
     'parm|M': [['frango', 180], ['arroz', 150], ['feijao', 100], ['molho', 50], ['queijo', 30], ['emb', 1]],
     'xadrez|M': [['frango', 170], ['legumes', 80], ['arroz', 150], ['batata', 150], ['emb', 1]],
