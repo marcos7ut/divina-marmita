@@ -119,6 +119,18 @@ test('custos dos pratos (CMV): só o dono lê e grava, e o formato é validado',
   await assertFails(setDoc(doc(owner(), 'staff/outro'), { a: 1 }));
 });
 
+test('ficha técnica: só o dono lê e grava, e o formato é validado', async () => {
+  const ok = { ing: { a1: { n: 'Arroz', u: 'kg', qtd: 5, preco: 28 } }, rec: { 'parm|M': [{ i: 'a1', q: 150 }] }, fixos: { mes: 6000, marmitas: 1500, taxa: 3 }, t: Date.now() };
+  await assertFails(setDoc(doc(anon(), 'staff/ficha'), ok));
+  await assertFails(setDoc(doc(stranger(), 'staff/ficha'), ok));
+  await assertSucceeds(setDoc(doc(owner(), 'staff/ficha'), ok));
+  await assertSucceeds(getDoc(doc(owner(), 'staff/ficha')));
+  await assertFails(getDoc(doc(anon(), 'staff/ficha')));
+  await assertFails(getDoc(doc(stranger(), 'staff/ficha')));
+  await assertFails(setDoc(doc(owner(), 'staff/ficha'), { ...ok, extra: 1 }));
+  await assertFails(setDoc(doc(owner(), 'staff/ficha'), { ...ok, fixos: { mes: 1, outro: 2 } }));
+});
+
 test('qualquer outra coleção é negada', async () => {
   await assertFails(getDoc(doc(owner(), 'segredos/x')));
   await assertFails(setDoc(doc(owner(), 'segredos/x'), { a: 1 }));

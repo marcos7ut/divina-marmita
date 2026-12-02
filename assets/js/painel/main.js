@@ -11,12 +11,14 @@ import { transition, next, prev, COL_LABEL } from '../lib/status.js';
 import { numbering, queue, waitingBefore, motoSummary, byArrival } from '../lib/orders.js';
 import { ticket, receipt, COLS } from './kds.js';
 import { renderMenuAdmin } from './menuAdmin.js';
+import { renderFicha } from './ficha.js';
+import { fichaCosts } from '../lib/ficha.js';
 
 const app = $('#app');
 const S = {
   store: null, catalog: null, user: null, tab: 'pedidos', col: 'novo', showCancelled: false,
   day: new Date(), orders: [], menuDoc: null, planDoc: null, ops: null, planDay: Math.max(1, new Date().getDay()), planDraft: null,
-  fresh: new Set(), knownNew: null, costs: null, cmvMes: null, custoOpen: new Set(), unsub: [], mq: '', loginErr: '', sync: '', team: null, alarm: localStorage.getItem('dm:alarm') !== '0',
+  fresh: new Set(), knownNew: null, costs: null, cmvMes: null, custoOpen: new Set(), ficha: null, ftab: 'geral', fsel: null, fdraft: null, ingDraft: null, unsub: [], mq: '', loginErr: '', sync: '', team: null, alarm: localStorage.getItem('dm:alarm') !== '0',
   motos() { return (this.team && Array.isArray(this.team.motos) && this.team.motos.length ? this.team.motos : ['Entregador 1', 'Entregador 2']); },
   menu() { return resolveMenu(this.catalog, this.menuDoc, this.planDoc, new Date()); },
 };
@@ -55,7 +57,9 @@ const saveOps = (patch) => guard(S.store.setOps({ ...DEFAULT_OPS, ...(S.ops || {
 const move = (o, to, extra = {}) => guard(S.store.updateOrder(o.id, { ...transition(o, to), ...extra }));
 const saveTeam = (motos) => guard(S.store.setTeam({ motos, t: Date.now() }), 'Entregadores salvos.');
 const saveCosts = (custos, meta) => guard(S.store.setCosts({ custos: cleanCosts(S.catalog, custos), meta, t: Date.now() }), 'Custos salvos. O CMV já usa os novos valores.');
-const costMap = () => (S.costs && S.costs.custos) || {};
+const fichaMap = () => (S.ficha ? fichaCosts(S.catalog, S.ficha) : {});
+/** Custo de cada prato para o CMV: a ficha técnica vale mais que o custo digitado à mão. */
+const costMap = () => ({ ...((S.costs && S.costs.custos) || {}), ...fichaMap() });
 const meta = () => (S.costs && Number(S.costs.meta)) || DEFAULT_META;
 
 /* ---------- diálogo simples (escolher entregador) ---------- */
@@ -121,7 +125,7 @@ function subscribeOrders() {
 
 function start() {
   S.unsub.forEach((f) => f()); S.unsub = [];
-  S.unsub.push(S.store.onMenu((d) => { S.menuDoc = d; draw(); }), S.store.onPlan((d) => { S.planDoc = d; draw(); }), S.store.onOps((d) => { S.ops = d; draw(); }), S.store.onTeam((d) => { S.team = d; draw(); }, () => {}), S.store.onCosts((d) => { S.costs = d; S.cmvMes = null; draw(); }, () => {}));
+  S.unsub.push(S.store.onMenu((d) => { S.menuDoc = d; draw(); }), S.store.onPlan((d) => { S.planDoc = d; draw(); }), S.store.onOps((d) => { S.ops = d; draw(); }), S.store.onTeam((d) => { S.team = d; draw(); }, () => {}), S.store.onCosts((d) => { S.costs = d; S.cmvMes = null; draw(); }, () => {}), S.store.onFicha((d) => { S.ficha = d; S.cmvMes = null; draw(); }, () => {}));
   subscribeOrders();
 }
 const stop = () => { S.unsub.forEach((f) => f()); S.unsub = []; S.unsubOrders && S.unsubOrders(); S.unsubOrders = null; S.orders = []; };
@@ -214,7 +218,7 @@ function cmvKpis(r) {
 }
 function cmvNotes(r) {
   return [
-    r.semCusto.q ? h('div', { class: 'warn mt' }, `⚠️ ${r.semCusto.q} item(ns) vendido(s) sem custo cadastrado (${brl(r.semCusto.venda)}) ficaram fora da conta. Cadastre em Ajustes → Custos dos pratos.`) : null,
+    r.semCusto.q ? h('div', { class: 'warn mt' }, `⚠️ ${r.semCusto.q} item(ns) vendido(s) sem custo cadastrado (${brl(r.semCusto.venda)}) ficaram fora da conta. Monte a ficha na aba 🧮 Custos.`) : null,
     level(r.pct, meta()) === 'bad' ? h('p', { class: 'note mt' }, 'CMV acima da meta: confira se algum custo subiu, se as porções estão maiores ou se vale ajustar o preço dos pratos com menor margem.') : null,
   ];
 }
@@ -247,7 +251,7 @@ function cmvView() {
   return h('div', { class: 'card cmv' },
     h('h3', {}, '💰 CMV · custo da mercadoria vendida'),
     noCosts
-      ? h('div', {}, h('p', { class: 'note' }, 'Para calcular o CMV, cadastre quanto custa fazer cada prato.'), h('button', { class: 'btn g sm mt', type: 'button', onclick: () => { S.tab = 'ajustes'; draw(); scrollTo(0, 0); } }, 'Cadastrar custos'))
+      ? h('div', {}, h('p', { class: 'note' }, 'Para calcular o CMV, cadastre quanto custa fazer cada prato.'), h('button', { class: 'btn g sm mt', type: 'button', onclick: () => { S.tab = 'custos'; draw(); scrollTo(0, 0); } }, '🧮 Montar a ficha das marmitas'))
       : h('div', {},
         h('p', { class: 'note' }, isToday() ? 'Hoje' : 'Neste dia', ` · vendido em comida (sem taxa de entrega): ${brl(r.venda + r.semCusto.venda)}`),
         cmvKpis(r), ...cmvNotes(r),
@@ -265,13 +269,13 @@ function cmvView() {
 }
 
 function custosCard() {
-  const c = costMap(), cats = S.catalog.categorias;
+  const c = (S.costs && S.costs.custos) || {}, fm = fichaMap(), cats = S.catalog.categorias;
   const fmt = (v) => (v == null ? '' : String(v.toFixed(2)).replace('.', ','));
-  const filled = Object.keys(c).length, total = S.catalog.pratos.reduce((a, p) => a + p.tamanhos.length, 0);
+  const filled = Object.keys(costMap()).length, total = S.catalog.pratos.reduce((a, p) => a + p.tamanhos.length, 0);
   return h('div', { class: 'card' }, h('h3', {}, '💰 Custos dos pratos (CMV)'),
-    h('p', { class: 'note' }, 'Quanto custa fazer cada prato (ingredientes + embalagem). Só você vê estes valores: o cliente nunca vê. Atualize quando o preço do fornecedor mudar.'),
+    h('p', { class: 'note' }, 'Quanto custa fazer cada prato (ingredientes + embalagem). Só você vê estes valores: o cliente nunca vê. O jeito mais fácil e certo é montar a ficha na aba ', h('b', {}, '🧮 Custos'), ': o custo vem dos ingredientes e aparece aqui sozinho. Use os campos abaixo só para pratos sem ficha.'),
     h('div', { class: 'f mt' },
-      h('label', {}, 'Meta de CMV (%)', h('input', { id: 'c-meta', type: 'number', inputmode: 'numeric', min: 1, max: 100, value: meta() }), h('small', {}, 'Acima disso o painel avisa. Marmitaria costuma ficar entre 30% e 35%.')),
+      h('label', {}, 'Meta de CMV (%)', h('input', { id: 'c-meta', type: 'number', inputmode: 'numeric', min: 1, max: 100, value: meta() }), h('small', {}, 'Acima disso o painel avisa. Faixa ideal de marmitaria: 25% a 30%.')),
       h('p', { class: 'sync' }, `${filled} de ${total} preços com custo cadastrado.`),
       ...cats.map((cat) => {
         const pr = S.catalog.pratos.filter((p) => p.cat === cat.id);
@@ -281,6 +285,7 @@ function custosCard() {
           ...pr.map((p) => h('div', { class: 'crow' }, h('b', {}, p.nome),
             h('div', { class: 'csz' }, ...p.tamanhos.map((t) => {
               const k = costKey(p.id, t.id);
+              if (fm[k] != null) return h('label', {}, `${t.nome === 'Única' ? 'Custo' : t.nome} · vende ${brl(t.preco)}`, h('span', { class: 'fromficha' }, `${brl(fm[k])} · da ficha 🧮`));
               return h('label', {}, `${t.nome === 'Única' ? 'Custo' : t.nome} · vende ${brl(t.preco)}`,
                 h('input', { class: 'custoin', 'data-k': k, type: 'text', inputmode: 'decimal', placeholder: 'R$ 0,00', value: fmt(c[k]), 'aria-label': `Custo de ${p.nome} ${t.nome}` }));
             })))));
@@ -327,6 +332,12 @@ function menuView() {
 }
 document.addEventListener('plan-redraw', () => draw());
 
+function fichaView() {
+  const root = h('div', { class: 'set fset' });
+  renderFicha(root, S, { draw, toast, guard });
+  return root;
+}
+
 function ajustesView() {
   const ops = { ...DEFAULT_OPS, ...(S.ops || {}) };
   const open = ops.aberto !== false;
@@ -368,11 +379,11 @@ function exportLeads() {
 function draw() {
   if (!S.store) return;
   const ae = document.activeElement;
-  if (S.user && S.tab === 'ajustes' && ae && ae.tagName === 'INPUT' && ae.closest('.set')) return; // não apaga o que está sendo digitado
+  if (S.user && (S.tab === 'ajustes' || S.tab === 'custos') && ae && ae.tagName === 'INPUT' && ae.closest('.set')) return; // não apaga o que está sendo digitado
   if (!S.user) { app.replaceChildren(loginView()); return; }
   const novos = S.orders.filter((o) => o.status === 'novo').length;
-  const tabs = [['pedidos', '🧾 Pedidos'], ['entregas', '🛵 Entregas'], ['cardapio', '🍽️ Cardápio'], ['ajustes', '⚙️ Ajustes']];
-  const view = S.tab === 'pedidos' ? pedidosView() : S.tab === 'entregas' ? entregasView() : S.tab === 'cardapio' ? menuView() : ajustesView();
+  const tabs = [['pedidos', '🧾 Pedidos'], ['entregas', '🛵 Entregas'], ['cardapio', '🍽️ Cardápio'], ['custos', '🧮 Custos'], ['ajustes', '⚙️ Ajustes']];
+  const view = S.tab === 'pedidos' ? pedidosView() : S.tab === 'entregas' ? entregasView() : S.tab === 'cardapio' ? menuView() : S.tab === 'custos' ? fichaView() : ajustesView();
   const scroll = scrollY;
   fill(app,
     S.store.mode === 'demo' ? h('div', { class: 'demo-bar' }, 'MODO DEMONSTRAÇÃO · os dados ficam só neste navegador') : null,

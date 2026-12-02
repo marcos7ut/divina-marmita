@@ -313,3 +313,72 @@ test('CMV: nível frente à meta e período do mês', () => {
   assert.deepEqual(monthRange(now, now), { from: new Date(2026, 11, 1).getTime(), to: new Date(2026, 11, 11).getTime() });
   assert.deepEqual(monthRange(new Date(2026, 10, 5), now), { from: new Date(2026, 10, 1).getTime(), to: new Date(2026, 11, 1).getTime() });
 });
+
+import { unitPrice, recipeCost, analyze, overview, fichaCosts, leftGreen, cleanFicha, parseNum } from '../assets/js/lib/ficha.js';
+
+const ING = { arroz: { n: 'Arroz', u: 'kg', qtd: 5, preco: 28 }, frango: { n: 'Frango', u: 'kg', qtd: 1, preco: 20 }, emb: { n: 'Embalagem', u: 'un', qtd: 100, preco: 50 }, oleo: { n: 'Óleo', u: 'L', qtd: 0.9, preco: 9 } };
+
+test('ficha: preço por grama/ml/unidade e custo da receita', () => {
+  assert.equal(unitPrice(ING.arroz), 0.0056);
+  assert.equal(unitPrice(ING.emb), 0.5);
+  assert.equal(unitPrice({ n: 'x', u: 'kg', qtd: 0, preco: 5 }), null);
+  const r = recipeCost([{ i: 'arroz', q: 150 }, { i: 'frango', q: 200 }, { i: 'emb', q: 1 }, { i: 'oleo', q: 10 }, { i: 'sumiu', q: 50 }, { i: 'arroz', q: 0 }], ING);
+  assert.equal(r.custo, 5.44); // 0,84 + 4,00 + 0,50 + 0,10
+  assert.equal(r.itens.length, 4);
+  assert.equal(r.faltando.length, 2);
+});
+
+test('ficha: cores — vermelho prejuízo, amarelo zero a zero, verde faixa ideal', () => {
+  const fx = { mes: 3000, marmitas: 1000, taxa: 0 }; // R$ 3 de fixo por marmita
+  const verde = analyze(30, 8.4, fx);
+  assert.equal(verde.pct, 28);
+  assert.equal(verde.cor, 'green');
+  assert.equal(verde.lucro, 18.6);
+  const amarelo = analyze(20, 8.4, fx);
+  assert.equal(amarelo.cor, 'yellow');
+  const vermelho = analyze(10, 8.4, fx);
+  assert.equal(vermelho.cor, 'red');
+  assert.equal(vermelho.lucro, -1.4);
+  assert.match(vermelho.msg, /PERDE R\$ 1,40/);
+  assert.equal(analyze(40, 8, {}).cor, 'green'); // 20%: margem ótima
+  assert.match(analyze(40, 8, {}).msg, /ótima/);
+});
+
+test('ficha: zero a zero e preço sugerido consideram fixos e taxa', () => {
+  const a = analyze(25, 6, { mes: 4000, marmitas: 1000, taxa: 5 });
+  assert.equal(a.fixo, 4);
+  assert.equal(a.taxa, 1.25);
+  assert.equal(a.zero, 10.53); // (6 + 4) / 0,95
+  assert.equal(a.sugMin, 20); // 6 / 0,30
+  assert.equal(a.sugMax, 24); // 6 / 0,25
+  const caro = analyze(10, 6, { mes: 20000, marmitas: 1000 }); // fixo R$ 20: sugestão nunca abaixo do zero a zero
+  assert.equal(caro.sugMin, 26);
+});
+
+test('ficha: visão geral, custos para o CMV e alerta de quem saiu do verde', () => {
+  const p = catalog.pratos.find((x) => x.tamanhos.length > 1), t = p.tamanhos[0], k = p.id + '|' + t.id;
+  const ficha = { ing: { a: { n: 'A', u: 'un', qtd: 1, preco: t.preco * 0.28 } }, rec: { [k]: [{ i: 'a', q: 1 }] }, fixos: {} };
+  const ov = overview(catalog, ficha);
+  assert.equal(ov.find((r) => r.k === k).cor, 'green');
+  assert.ok(ov.filter((r) => r.sem).length > 10);
+  assert.deepEqual(Object.keys(fichaCosts(catalog, ficha)), [k]);
+  const subiu = { ...ficha, ing: { a: { ...ficha.ing.a, preco: t.preco * 0.5 } } };
+  assert.equal(leftGreen(catalog, ficha, subiu).length, 1);
+  assert.equal(leftGreen(catalog, ficha, ficha).length, 0);
+});
+
+test('ficha: limpeza antes de salvar e leitura de números brasileiros', () => {
+  assert.equal(parseNum('1.250,50'), 1250.5);
+  assert.equal(parseNum('15000'), 15000);
+  assert.equal(parseNum('3,5'), 3.5);
+  assert.equal(parseNum(''), null);
+  const p = catalog.pratos[0], k = p.id + '|' + p.tamanhos[0].id;
+  const c = cleanFicha(catalog, {
+    ing: { ok: { n: ' Arroz ', u: 'kg', qtd: '5', preco: '28,00' }, semnome: { n: '', u: 'kg', qtd: 1, preco: 1 }, 'ID RUIM': { n: 'x', u: 'kg', qtd: 1, preco: 1 }, unid: { n: 'Y', u: 'lata', qtd: 1, preco: 1 } },
+    rec: { [k]: [{ i: 'ok', q: '150' }, { i: 'semnome', q: 10 }], 'naoexiste|M': [{ i: 'ok', q: 1 }] },
+    fixos: { mes: '6.500,00', marmitas: '1500', taxa: '3,5', extra: 1 },
+  });
+  assert.deepEqual(c.ing, { ok: { n: 'Arroz', u: 'kg', qtd: 5, preco: 28 } });
+  assert.deepEqual(c.rec, { [k]: [{ i: 'ok', q: 150 }] });
+  assert.deepEqual(c.fixos, { mes: 6500, marmitas: 1500, taxa: 3.5 });
+});

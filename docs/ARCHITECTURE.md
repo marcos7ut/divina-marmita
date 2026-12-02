@@ -14,6 +14,7 @@ assets/js/
     validate.js       monta/valida pedido e lead (preço sempre do catálogo)
     stats.js          métricas do dia (faturamento, ticket, preparo médio, top pratos…)
     cmv.js            CMV teórico: custo dos itens vendidos, CMV %, lucro bruto, margem por prato
+    ficha.js          ficha técnica: custo da marmita pelos ingredientes, zero a zero, preço sugerido, cor
     status.js         máquina de estados do pedido
   data/
     store.js          escolhe o armazenamento
@@ -34,6 +35,7 @@ tests/                lógica · regras+integração (emuladores) · ponta a pon
 | `config/ops` | dono | `{ aberto, base, porPedido, cozinheiros, deslocamento, fila }` — prazo e pausa |
 | `orders/{id}` | cliente (criar) · dono (status) | pedido; `rec` = hora do **servidor** em que chegou (define a fila); `ts` = hora de cada etapa; `moto` = entregador; `pago` = Pix conferido |
 | `staff/team` | dono | `{ motos: ['João', 'Pedro'] }` — nomes dos entregadores (só o dono lê) |
+| `staff/ficha` | dono | `{ ing: { id: { n, u: 'kg'\|'L'\|'un', qtd, preco } }, rec: { 'parm\|M': [{ i, q }] }, fixos: { mes, marmitas, taxa } }` — ficha técnica (só o dono lê) |
 | `staff/costs` | dono | `{ custos: { 'parm|M': 9.5, … }, meta: 35 }` — custo de cada prato/tamanho e meta de CMV (só o dono lê) |
 | `leads/{id}` | cliente (criar) · dono (ler) | cadastro VIP |
 
@@ -45,5 +47,6 @@ tests/                lógica · regras+integração (emuladores) · ponta a pon
 - **Fila justa.** O número do pedido (Nº 1, 2, 3…) e a ordem de atendimento vêm de `rec`, gravado com `serverTimestamp()` e **exigido pelas regras** (`d.rec == request.time`). O relógio do celular do cliente não consegue furar a fila. O painel marca o **▶ PRÓXIMO** e pede confirmação se alguém tentar começar outro pedido antes.
 - **Fluxo com entregador.** Entrega: novo → em preparo → pronto → **saiu (com entregador)** → entregue. Retirada pula a rua. Ao sair, o painel pergunta quem leva; a aba **Entregas** mostra, por entregador, o que está na rua, quanto cobrar, taxas e o dinheiro a acertar no fim do dia.
 - **CMV teórico, sob demanda.** O custo de cada prato fica em `staff/costs` (o cliente nunca lê). O CMV do dia sai dos pedidos já carregados; o do mês só é buscado quando o dono toca em *Ver o mês*, para não gastar a cota gratuita do Firestore. Base = valor dos itens, sem taxa de entrega; itens sem custo ficam fora do % e são avisados.
+- **Ficha técnica manda no custo.** Se um prato tem ficha, o CMV usa o custo calculado pelos ingredientes; o custo digitado à mão só vale para pratos sem ficha. Cores: vermelho = preço não cobre ingredientes + parte dos fixos + taxa; amarelo = cobre, mas CMV acima de 30%; verde = CMV até 30%.
 - **Rastreio sem login.** O id do pedido (128 bits) é o segredo: `get` é público, `list` é do dono.
 - **Mesma interface para dois armazenamentos** (`store`): permite demonstrar o produto sem Firebase e testar o fluxo inteiro em CI sem rede.

@@ -50,6 +50,9 @@ export async function createFirebaseStore(config) {
     // Custos dos pratos (CMV): só o dono lê e grava; o cliente nunca vê.
     onCosts: (cb, onErr) => fs.onSnapshot(fs.doc(db, 'staff', 'costs'), (s) => cb(s.exists() ? s.data() : null), (e) => onErr && onErr(e)),
     setCosts: (v) => fs.setDoc(fs.doc(db, 'staff', 'costs'), v),
+    // Ficha técnica (ingredientes, receitas e custos fixos): só o dono.
+    onFicha: (cb, onErr) => fs.onSnapshot(fs.doc(db, 'staff', 'ficha'), (s) => cb(s.exists() ? s.data() : null), (e) => onErr && onErr(e)),
+    setFicha: (v) => fs.setDoc(fs.doc(db, 'staff', 'ficha'), v),
     setMenu: (v) => fs.setDoc(cfg('menu'), v),
     setOps: (v) => fs.setDoc(cfg('ops'), v),
     setPlan: (v) => fs.setDoc(cfg('plan'), v),
