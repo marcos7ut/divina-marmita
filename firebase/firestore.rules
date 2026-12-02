@@ -63,10 +63,21 @@ service cloud.firestore {
         && d.eta.min is int && d.eta.max is int && d.eta.min >= 0 && d.eta.max <= 600;
     }
 
-    // ---------- Equipe e custos dos pratos (CMV): só o dono ----------
+    // ---------- Equipe, custos dos pratos (CMV) e ficha técnica: só o dono ----------
     match /staff/{docId} {
-      allow read: if isOwner() && docId in ['team', 'costs'];
-      allow write: if isOwner() && (docId == 'team' || (docId == 'costs' && validCosts()));
+      allow read: if isOwner() && docId in ['team', 'costs', 'ficha'];
+      allow write: if isOwner() && (docId == 'team'
+        || (docId == 'costs' && validCosts())
+        || (docId == 'ficha' && validFicha()));
+    }
+
+    function validFicha() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ing', 'rec', 'fixos', 't'])
+        && d.ing is map && d.ing.size() <= 300
+        && d.rec is map && d.rec.size() <= 300
+        && d.fixos is map && d.fixos.keys().hasOnly(['mes', 'marmitas', 'taxa'])
+        && d.t is int;
     }
 
     function validCosts() {

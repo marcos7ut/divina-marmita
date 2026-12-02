@@ -43,6 +43,8 @@ export function createLocalStore() {
     async setTeam(v) { if (!me()) throw new Error('permission-denied'); doc('team').set(v); },
     onCosts: (cb) => { let last; return sub(() => { const v = me() ? JSON.stringify(read('cfg:costs', null)) : 'null'; if (v !== last) { last = v; cb(JSON.parse(v)); } }); },
     async setCosts(v) { if (!me()) throw new Error('permission-denied'); doc('costs').set(v); },
+    onFicha: (cb) => { let last; return sub(() => { const v = me() ? JSON.stringify(read('cfg:ficha', null)) : 'null'; if (v !== last) { last = v; cb(JSON.parse(v)); } }); },
+    async setFicha(v) { if (!me()) throw new Error('permission-denied'); doc('ficha').set(v); },
     async setMenu(v) { if (!me()) throw new Error('permission-denied'); doc('menu').set(v); },
     async setOps(v) { if (!me()) throw new Error('permission-denied'); doc('ops').set(v); },
     async setPlan(v) { if (!me()) throw new Error('permission-denied'); doc('plan').set(v); },
