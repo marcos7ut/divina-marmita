@@ -233,3 +233,8 @@ details.resumo{margin-top:16px}details.resumo>summary{cursor:pointer;font-weight
 .fbar .mk{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--tx);opacity:.45;left:calc(var(--p) * 1%)}
 .fbar .mk small{position:absolute;top:19px;left:50%;transform:translateX(-50%);font-size:.68rem;color:var(--mut);white-space:nowrap}
 .fbar .mk.meta{opacity:.75}
+/* Indicador de conexão ao vivo */
+.live{border-radius:99px;padding:4px 10px;font:600 .72rem var(--f-body);white-space:nowrap;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff}
+.live--off{background:#fff;color:var(--red);border-color:#fff;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.live--off{animation:none}}
