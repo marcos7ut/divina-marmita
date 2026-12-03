@@ -18,7 +18,8 @@ const app = $('#app');
 const S = {
   store: null, catalog: null, user: null, tab: 'pedidos', col: 'novo', showCancelled: false,
   day: new Date(), orders: [], menuDoc: null, planDoc: null, ops: null, planDay: Math.max(1, new Date().getDay()), planDraft: null,
-  fresh: new Set(), knownNew: null, costs: null, cmvMes: null, custoOpen: new Set(), ficha: null, ftab: 'geral', fsel: null, fdraft: null, ingDraft: null, unsub: [], mq: '', loginErr: '', sync: '', team: null, alarm: localStorage.getItem('dm:alarm') !== '0',
+  fresh: new Set(), knownNew: null, followToday: true, live: { state: 'connecting', at: Date.now() }, retry: 0,
+  wake: localStorage.getItem('dm:wake') !== '0', costs: null, cmvMes: null, custoOpen: new Set(), ficha: null, ftab: 'geral', fsel: null, fdraft: null, ingDraft: null, unsub: [], mq: '', loginErr: '', sync: '', team: null, alarm: localStorage.getItem('dm:alarm') !== '0',
   motos() { return (this.team && Array.isArray(this.team.motos) && this.team.motos.length ? this.team.motos : ['Entregador 1', 'Entregador 2']); },
   menu() { return resolveMenu(this.catalog, this.menuDoc, this.planDoc, new Date()); },
 };
@@ -106,10 +107,19 @@ const publishQueue = debounce(() => {
 }, 1500);
 
 /* ---------- assinaturas ---------- */
-function subscribeOrders() {
+/**
+ * Escuta os pedidos do dia em tempo real.
+ * keepKnown = reconexão do MESMO dia: guarda quem já era conhecido, para tocar o aviso
+ * dos pedidos que chegaram enquanto a conexão estava fora.
+ */
+function subscribeOrders(keepKnown = false) {
   S.unsubOrders && S.unsubOrders();
-  S.knownNew = null;
-  S.unsubOrders = S.store.onOrders(startOfDay(S.day), endOfDay(S.day), (list) => {
+  clearTimeout(S.retryT);
+  if (!keepKnown) S.knownNew = null;
+  S.live = { state: 'connecting', at: Date.now() };
+  S.unsubOrders = S.store.onOrders(startOfDay(S.day), endOfDay(S.day), (list, meta = {}) => {
+    S.permErr = false; S.retry = 0;
+    S.live = { state: meta.fromCache ? 'connecting' : 'live', at: Date.now() };
     S.orders = list;
     const novos = new Set(list.filter((o) => o.status === 'novo').map((o) => o.id));
     if (S.knownNew && isToday()) {
@@ -120,15 +130,53 @@ function subscribeOrders() {
     document.title = (novos.size && isToday() ? `(${novos.size}) ` : '') + 'Cozinha · Divina Marmita';
     publishQueue(); draw();
     if (S.fresh.size) setTimeout(() => S.fresh.clear(), 4000);
-  }, () => { S.orders = []; S.permErr = true; draw(); });
+  }, (e) => {
+    const denied = e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
+    if (denied) { S.orders = []; S.permErr = true; S.live = { state: 'off', at: Date.now() }; draw(); return; }
+    // Internet caiu ou o servidor recusou por instantes: tenta de novo sozinho (3 s, 6 s, 12 s… até 1 min).
+    S.live = { state: 'off', at: Date.now() };
+    S.retryT = setTimeout(() => subscribeOrders(true), Math.min(60000, 3000 * 2 ** S.retry++));
+    draw();
+  });
 }
 
-function start() {
+/**
+ * Vigia: roda a cada 15 s.
+ * - Virou o dia com o painel aberto: passa a escutar os pedidos de HOJE (antes ficava preso no dia anterior).
+ * - Conexão presa há mais de 45 s sem confirmar com o servidor: reconecta.
+ */
+function healthCheck() {
+  if (!S.user) return;
+  if (S.followToday && !isToday()) { S.day = new Date(); S.fresh.clear(); S.cmvMes = null; subscribeOrders(); draw(); return; }
+  if (S.live.state === 'connecting' && Date.now() - S.live.at > 45000 && navigator.onLine !== false) subscribeOrders(true);
+}
+setInterval(healthCheck, 15000);
+
+/* Celular/tablet: a tela apaga e o navegador congela a página. Ao voltar, reconecta tudo na hora. */
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!S.user) return;
+  keepAwake();
+  if (Date.now() - hiddenAt > 20000) start(true); else healthCheck();
+});
+addEventListener('online', () => { if (S.user) start(true); });
+addEventListener('offline', () => { if (S.user) { S.live = { state: 'off', at: Date.now() }; draw(); } });
+
+/* Manter a tela ligada enquanto o painel está aberto (o navegador libera sozinho quando a aba some). */
+let wakeLock = null;
+async function keepAwake() {
+  if (!S.user || !S.wake || document.hidden || !('wakeLock' in navigator) || (wakeLock && !wakeLock.released)) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch { /* aparelho não deixa: segue normal */ }
+}
+function releaseAwake() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+
+function start(keepKnown = false) {
   S.unsub.forEach((f) => f()); S.unsub = [];
   S.unsub.push(S.store.onMenu((d) => { S.menuDoc = d; draw(); }), S.store.onPlan((d) => { S.planDoc = d; draw(); }), S.store.onOps((d) => { S.ops = d; draw(); }), S.store.onTeam((d) => { S.team = d; draw(); }, () => {}), S.store.onCosts((d) => { S.costs = d; S.cmvMes = null; draw(); }, () => {}), S.store.onFicha((d) => { S.ficha = d; S.cmvMes = null; draw(); }, () => {}));
-  subscribeOrders();
+  subscribeOrders(keepKnown);
 }
-const stop = () => { S.unsub.forEach((f) => f()); S.unsub = []; S.unsubOrders && S.unsubOrders(); S.unsubOrders = null; S.orders = []; };
+const stop = () => { releaseAwake(); clearTimeout(S.retryT); S.unsub.forEach((f) => f()); S.unsub = []; S.unsubOrders && S.unsubOrders(); S.unsubOrders = null; S.orders = []; };
 
 /* ---------- telas ---------- */
 function loginView() {
@@ -189,8 +237,8 @@ function pedidosView() {
     h('details', { class: 'resumo', open: !!S.resumoOpen, ontoggle: (e) => { S.resumoOpen = e.target.open; } },
       h('summary', {}, '📊 Resumo e caixa do dia'),
       h('div', { class: 'bar-day mt' },
-        h('label', {}, 'Ver outro dia:', h('input', { type: 'date', 'aria-label': 'Dia', value: dayKey(S.day), max: dayKey(new Date()), onchange: (e) => { if (e.target.value) { S.day = fromKey(e.target.value); S.fresh.clear(); S.cmvMes = null; subscribeOrders(); } } })),
-        !isToday() ? h('button', { class: 'btn out sm', type: 'button', onclick: () => { S.day = new Date(); S.cmvMes = null; subscribeOrders(); } }, 'Voltar para hoje') : null,
+        h('label', {}, 'Ver outro dia:', h('input', { type: 'date', 'aria-label': 'Dia', value: dayKey(S.day), max: dayKey(new Date()), onchange: (e) => { if (e.target.value) { S.day = fromKey(e.target.value); S.followToday = isToday(); S.fresh.clear(); S.cmvMes = null; subscribeOrders(); } } })),
+        !isToday() ? h('button', { class: 'btn out sm', type: 'button', onclick: () => { S.day = new Date(); S.followToday = true; S.cmvMes = null; subscribeOrders(); } }, 'Voltar para hoje') : null,
         h('span', { class: 'sp' }),
         h('label', {}, h('input', { type: 'checkbox', checked: S.showCancelled, onchange: (e) => { S.showCancelled = e.target.checked; draw(); } }), 'mostrar cancelados')),
       h('div', { class: 'kpis six' }, kpi('Pedidos', String(sm.count)), kpi('Vendido', brl(sm.revenue), 'hot'), kpi('Ticket médio', brl(sm.ticket)), kpi('Taxas de entrega', brl(sm.fees)), kpi('Atrasados', String(sm.late), sm.late ? 'bad' : ''), kpi('Preparo médio', sm.avgPrep == null ? '—' : sm.avgPrep + ' min')),
@@ -358,6 +406,8 @@ function ajustesView() {
     h('div', { class: 'swrow' }, h('span', {}, h('b', {}, S.alarm ? '🔔 Repetir o aviso de pedido novo' : '🔕 Aviso só uma vez'), h('small', {}, 'Toca de novo a cada 45 segundos enquanto houver pedido novo sem atender. Vale só para este aparelho.')),
       h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(S.alarm), 'aria-label': 'Repetir aviso', onclick: () => { S.alarm = !S.alarm; localStorage.setItem('dm:alarm', S.alarm ? '1' : '0'); draw(); } }, h('i'))),
     custosCard(),
+    h('div', { class: 'swrow' }, h('span', {}, h('b', {}, S.wake ? '📱 Manter a tela ligada' : '📱 Tela pode apagar'), h('small', {}, 'Com a tela ligada, o painel fica sempre conectado e os pedidos aparecem na hora. Vale só para este aparelho.')),
+      h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(S.wake), 'aria-label': 'Manter a tela ligada', onclick: () => { S.wake = !S.wake; localStorage.setItem('dm:wake', S.wake ? '1' : '0'); S.wake ? keepAwake() : releaseAwake(); draw(); } }, h('i'))),
     h('div', { class: 'card' }, h('h3', {}, '🎁 Lista VIP'), h('p', { class: 'note' }, 'Baixe a planilha com os contatos de quem entrou na lista.'),
       h('button', { class: 'btn out mt', type: 'button', onclick: exportLeads }, '📥 Baixar planilha')),
     h('div', { class: 'card' }, h('h3', {}, '👤 Conta'), h('p', { class: 'note' }, 'Você entrou como ' + S.user.email), h('button', { class: 'btn out mt', type: 'button', onclick: () => S.store.auth.signOut() }, 'Sair 🚪')),
@@ -376,6 +426,12 @@ function exportLeads() {
 }
 
 /* ---------- casca ---------- */
+function liveBadge() {
+  const st = !isToday() ? 'past' : S.live.state;
+  const txt = { live: '🟢 Ao vivo', connecting: '🟠 Conectando…', off: '🔴 Sem conexão · tentando de novo', past: '📅 Vendo outro dia' }[st];
+  return h('button', { class: 'live live--' + st, type: 'button', title: 'Toque para reconectar agora', onclick: () => { if (!isToday()) { S.day = new Date(); S.followToday = true; S.cmvMes = null; } start(isToday()); toast('Reconectando…'); } }, txt);
+}
+
 function draw() {
   if (!S.store) return;
   const ae = document.activeElement;
@@ -387,7 +443,7 @@ function draw() {
   const scroll = scrollY;
   fill(app,
     S.store.mode === 'demo' ? h('div', { class: 'demo-bar' }, 'MODO DEMONSTRAÇÃO · os dados ficam só neste navegador') : null,
-    h('header', { class: 'top' }, h('div', { class: 'top__in' }, h('h1', {}, 'Divina Marmita'),
+    h('header', { class: 'top' }, h('div', { class: 'top__in' }, h('h1', {}, 'Divina Marmita'), liveBadge(),
       h('div', { class: 'tabs', role: 'tablist' }, ...tabs.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(S.tab === k), type: 'button', onclick: () => { S.tab = k; draw(); scrollTo(0, 0); } }, l, k === 'pedidos' && novos ? h('span', { class: 'dot' }, String(novos)) : null))),
       h('a', { class: 'sair', href: '../' }, 'Ver o site'))),
     h('main', { class: 'page' }, view));
@@ -398,7 +454,7 @@ setInterval(() => { if (S.user && (S.tab === 'pedidos' || S.tab === 'entregas'))
 async function boot() {
   try { S.catalog = await (await fetch('../data/menu.json', { cache: 'no-cache' })).json(); } catch { app.textContent = 'Não consegui carregar o cardápio.'; return; }
   S.store = await createStore(CONFIG);
-  S.store.auth.onChange((u) => { const was = !!S.user; S.user = u; if (u && !was) start(); if (!u && was) stop(); draw(); });
+  S.store.auth.onChange((u) => { const was = !!S.user; S.user = u; if (u && !was) { start(); keepAwake(); } if (!u && was) stop(); draw(); });
   draw();
 }
 boot();

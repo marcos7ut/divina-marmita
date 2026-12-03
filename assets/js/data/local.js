@@ -54,7 +54,7 @@ export function createLocalStore() {
         if (!me()) { cb([]); return; }
         const list = Object.values(read('orders', {})).filter((o) => o.t >= from && o.t < to).sort((a, b) => a.t - b.t);
         const s = JSON.stringify(list);
-        if (s !== last) { last = s; cb(list); }
+        if (s !== last) { last = s; cb(list, { fromCache: false }); }
       });
     },
     async updateOrder(id, patch) {

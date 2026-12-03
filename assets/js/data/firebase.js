@@ -58,7 +58,9 @@ export async function createFirebaseStore(config) {
     setPlan: (v) => fs.setDoc(cfg('plan'), v),
     onOrders(from, to, cb, onErr) {
       const q = fs.query(fs.collection(db, 'orders'), fs.where('t', '>=', from), fs.where('t', '<', to), fs.orderBy('t', 'asc'));
-      return fs.onSnapshot(q, (s) => cb(s.docs.map((d) => norm(d.data({ serverTimestamps: 'estimate' })))), (e) => onErr && onErr(e));
+      // includeMetadataChanges: avisa também quando os dados deixam de vir do cache e passam a vir do servidor.
+      // fromCache = ainda não confirmou com o servidor (sem internet ou reconectando).
+      return fs.onSnapshot(q, { includeMetadataChanges: true }, (s) => cb(s.docs.map((d) => norm(d.data({ serverTimestamps: 'estimate' }))), { fromCache: s.metadata.fromCache }), (e) => onErr && onErr(e));
     },
     updateOrder: (id, patch) => fs.updateDoc(fs.doc(db, 'orders', id), patch),
     onLeads(cb, onErr) {
