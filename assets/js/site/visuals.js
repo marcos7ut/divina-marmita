@@ -42,12 +42,16 @@ export function initGallery() {
 /** Feijões e folhas caindo no cartão da feijoada. */
 export function initFall() {
   const fl = $('#fall');
-  for (let i = 0; i < 26; i++) {
-    const e = document.createElement('i');
-    if (i % 3 === 0) { e.textContent = '🌿'; e.style.fontSize = 14 + Math.random() * 8 + 'px'; } else e.className = 'bn';
-    e.style.left = Math.random() * 100 + '%';
-    e.style.animationDuration = 4 + Math.random() * 5 + 's';
-    e.style.animationDelay = -Math.random() * 8 + 's';
+  // 8 folhas de coentro (caem devagar, balançando) e 14 feijões pretos (um pouco mais rápidos, são mais pesados).
+  // O atraso negativo espalha os itens pela tela desde o início, sem "chuva" sincronizada.
+  for (let i = 0; i < 22; i++) {
+    const leaf = i < 8, e = document.createElement('i');
+    e.className = leaf ? 'ct' : 'bn';
+    const dur = leaf ? 16 + Math.random() * 8 : 10 + Math.random() * 6;
+    if (leaf) { const s = 22 + Math.random() * 12; e.style.width = s + 'px'; e.style.height = s + 'px'; }
+    e.style.left = 3 + Math.random() * 90 + '%';
+    e.style.animationDuration = dur + 's';
+    e.style.animationDelay = -Math.random() * dur + 's';
     fl.append(e);
   }
 }
