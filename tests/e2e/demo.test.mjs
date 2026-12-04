@@ -33,6 +33,7 @@ test('painel recusa senha errada e aceita a certa', async () => {
 
 test('dono ativa, esgota e oculta pratos e o site muda na hora', async () => {
   await pn.click('[role=tab]:has-text("Cardápio")');
+  await pn.click('.mfil button:has-text("Todos")');                 // por padrão a aba mostra só o que aparece hoje
   const row = (n) => pn.locator('.prow', { hasText: n }).first();
   // o plano da semana muda por dia: garante que os três pratos começam LIGADOS, seja qual for o dia
   for (const n of ['Parmegiana de Frango', 'Bife Acebolado', 'Lasanha']) {

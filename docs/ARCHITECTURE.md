@@ -21,7 +21,7 @@ assets/js/
     firebase.js       Auth + Firestore (produção)
     local.js          localStorage + BroadcastChannel (demonstração/testes)
   site/               telas do cliente (menu, carrinho, rastreio, reserva, VIP)
-  painel/             telas da cozinha (login, quadro de pedidos, cardápio, ajustes)
+  painel/             telas da cozinha (login, quadro de pedidos, entregas, cardápio, custos, relatórios, ajustes)
 firebase/             regras e índices do Firestore
 tests/                lógica · regras+integração (emuladores) · ponta a ponta (Playwright)
 ```
@@ -51,5 +51,7 @@ tests/                lógica · regras+integração (emuladores) · ponta a pon
 - **Primeira impressão rápida.** A primeira foto do topo vem direto no HTML com prioridade (não espera o JavaScript nem o cardápio), as fontes ficam em `assets/fonts/` (sem Google Fonts) e o deploy compacta JS e CSS em `_site/` (`tools/minify.mjs`); o código do repositório continua legível.
 - **Compartilhamento e Google.** `index.html` tem Open Graph (imagem `assets/img/og-image.jpg`, 1200×630) para o link sair com foto no WhatsApp, e uma ficha `Restaurant` em JSON-LD (endereço, horário, telefone). O `npm run check` valida o JSON-LD e a existência da imagem.
 - **Página enxuta e com ícones próprios.** O cardápio vem logo depois do topo (a feijoada é um cartão compacto e o formulário só abre ao tocar em "Reservar"); itens sem foto viram linha compacta; a página usa os ícones de `assets/img/icons.svg` (função `icon()` em `lib/dom.js`) em vez de emoji. Emoji ficam só nas mensagens enviadas pelo WhatsApp.
+- **Painel à prova de esquecimento.** Navegadores bloqueiam som até alguém tocar na tela: se o painel abrir assim, aparece uma faixa vermelha "toque para ativar" (e há "Testar o som" em Ajustes). As dicas ficam abertas nas 5 primeiras visitas e depois recolhem. Ações raras (voltar etapa, cancelar) ficam no menu **Mais** do pedido. **Modo cozinha**: tela cheia, só a fila, tela sempre ligada.
+- **Relatórios sob demanda.** A aba **Relatórios** (`lib/report.js`) lê os pedidos de 7/30/90 dias só quando é aberta — vendas por dia, clientes que mais pedem (agrupados pelo telefone) e busca no histórico. Leituras de período (`loadOnce`) esperam a resposta do servidor, não o cache, para não mostrar números pela metade.
 - **Rastreio sem login.** O id do pedido (128 bits) é o segredo: `get` é público, `list` é do dono.
 - **Mesma interface para dois armazenamentos** (`store`): permite demonstrar o produto sem Firebase e testar o fluxo inteiro em CI sem rede.
