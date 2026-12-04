@@ -32,11 +32,11 @@
 <body>
 <a class="skip" href="#cardapio">Ir para o cardápio</a>
 <div class="top" id="top">
-  <a class="adm" href="painel/" aria-label="Área do restaurante" title="Área do restaurante">🔐</a>
-  <span>📍 <b>Rua João Mostafá, 602</b> – Bairro do Éden</span>
-  <span>🕒 Seg a Sáb · 11h–14h e 18h30–22h</span>
+  <a class="adm" href="painel/" aria-label="Área do restaurante" title="Área do restaurante"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#lock"></use></svg></a>
+  <span><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#pin"></use></svg> <b>Rua João Mostafá, 602</b> – Bairro do Éden</span>
+  <span><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg> Seg a Sáb · 11h–14h e 18h30–22h</span>
   <span class="st" id="live" data-on="0">Verificando…</span>
-  <div class="nav"><a href="#cardapio">🍽️ Cardápio</a><a href="#reserva">🍲 Feijoada</a><a href="#cantinho">📖 Cantinho Divina</a><a href="#vip">🎁 Lista VIP</a></div>
+  <div class="nav"><a href="#cardapio">Cardápio</a><a href="#reserva">Feijoada</a><a href="#cantinho">Cantinho Divina</a><a href="#vip">Lista VIP</a></div>
 </div>
 
 <div class="track" id="track" hidden></div>
@@ -47,18 +47,23 @@
   <h1>Divina <span>Marmita</span></h1>
   <p>Sabor caseiro em cada refeição. Escolha o prato do dia, monte seu pedido e acompanhe até chegar.</p>
   <a class="btn glow" href="#cardapio">Ver cardápio de hoje</a>
-  <a class="btn red" href="#reserva">🍲 Reservar feijoada</a>
-  <a class="btn g wl">💬 Pedir no WhatsApp</a>
-  <div class="pills"><span>🛵 Entrega R$ 2,99 até 3 km</span><span>💳 Pix, cartão e dinheiro</span><span>🔥 Feijoada qua e sáb</span></div>
+  <a class="btn ghost wl"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#chat"></use></svg> Pedir no WhatsApp</a>
+  <div class="pills"><span><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#moto"></use></svg> Entrega R$ 2,99 até 3 km</span><span><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#card"></use></svg> Pix, cartão e dinheiro</span><span><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#flame"></use></svg> Feijoada qua e sáb</span></div>
 </header>
 
 <section id="reserva">
-  <div class="res rv"><div class="fall" id="fall"></div><div class="rib">⭐ DESTAQUE · QUARTA E SÁBADO</div>
-    <h2>Reserve sua <span>Feijoada</span> 🍲</h2>
-    <p>Servida toda <b>quarta</b> e <b>sábado</b>. Reserve com 1 dia de antecedência e garanta a sua, para retirada ou entrega.</p>
-    <span class="gift">🎁 Quem reserva ganha: mini refrigerante grátis</span>
-    <img src="assets/img/feijoada.webp" alt="Feijoada Divina Marmita" width="900" height="600" loading="lazy">
-    <form class="f" id="res-form" novalidate>
+  <div class="res">
+    <div class="res-top"><div class="fall" id="fall"></div>
+      <img class="res-ph" src="assets/img/feijoada.webp" alt="Feijoada da Divina Marmita" width="900" height="600" loading="lazy">
+      <div class="res-tx">
+        <span class="rib"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#star"></use></svg> Quarta e sábado</span>
+        <h2>Feijoada <span>da casa</span></h2>
+        <p>Reserve com 1 dia de antecedência, para retirada ou entrega.</p>
+        <span class="gift"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#gift"></use></svg> Quem reserva ganha um mini refrigerante</span>
+        <button class="btn" type="button" id="res-open" aria-expanded="false" aria-controls="res-form">Reservar feijoada</button>
+      </div>
+    </div>
+    <form class="f" id="res-form" novalidate hidden>
       <div class="row2">
         <label>Seu nome<input id="rn" autocomplete="name" maxlength="60" placeholder="Maria Silva"></label>
         <label>Data<select id="rd"></select></label>
@@ -81,44 +86,38 @@
 <section id="cardapio">
   <div class="st-h"><h2>Cardápio <em>do dia</em></h2><p>Pedido mínimo de R$ 25,00 · Escolha o tamanho e adicione</p></div>
   <div class="upd" id="upd">Carregando o cardápio…</div>
-  <label class="search"><span class="sr">Buscar no cardápio</span><input id="q" type="search" placeholder="🔍 Buscar no cardápio" autocomplete="off"></label>
+  <label class="search"><span class="sr">Buscar no cardápio</span><svg class="ic sic" aria-hidden="true"><use href="assets/img/icons.svg#search"></use></svg><input id="q" type="search" placeholder="Buscar no cardápio" autocomplete="off"></label>
   <div class="tabs" id="cats" role="group" aria-label="Ir para a categoria"></div>
   <div id="menu"></div>
-  <div class="ctr mt"><a class="btn g wl">💬 Prefere pedir conversando? Chame no WhatsApp</a></div>
+  <div class="ctr mt"><a class="btn ghost-d wl"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#chat"></use></svg> Prefere pedir conversando? Chame no WhatsApp</a></div>
 </section>
 
 <section id="cantinho">
   <div class="st-h"><h2>Cantinho <em>Divina</em></h2><p>Combinações, receitas e curiosidades para tornar sua refeição ainda mais saborosa</p></div>
-  <h3 class="sub">🍽️ Monte sua combinação ideal</h3>
+  <h3 class="sub">Monte sua combinação ideal</h3>
   <div class="chips" id="pairs" role="group" aria-label="Escolha um prato"></div>
-  <div class="tip" id="pairing">Escolha um prato acima 👆</div>
-  <h3 class="sub">📖 Receitas da casa</h3>
-  <details class="tip"><summary>🌽 Farofa crocante</summary><p>Derreta manteiga, doure alho e bacon picado, junte a farinha de mandioca aos poucos, mexendo até ficar crocante. Finalize com cheiro-verde.</p></details>
-  <details class="tip"><summary>🍅 Vinagrete fresquinho</summary><p>Pique tomate, cebola e pimentão em cubinhos. Tempere com sal, vinagre, azeite e cheiro-verde. Deixe descansar 15 minutos.</p></details>
-  <details class="tip"><summary>🥬 Couve refogada</summary><p>Fatie bem fininho e refogue em alho dourado por 2 minutos em fogo alto. Sal a gosto e pronto.</p></details>
-  <details class="tip"><summary>🍝 Macarrão alho e óleo</summary><p>Cozinhe o espaguete al dente. Doure alho fatiado no azeite, misture o macarrão com um pouco da água do cozimento e salsinha.</p></details>
-  <h3 class="sub">💡 Você sabia?</h3>
-  <div class="how">
-    <div><i>🍲</i>A feijoada é um prato símbolo do Brasil, tradicionalmente servida com couve, farofa, arroz e laranja.</div>
-    <div><i>🥩</i>O lagarto é um corte magro e firme. Na panela de pressão fica macio e suculento em menos tempo.</div>
-    <div><i>🌾</i>A farofa, feita de farinha de mandioca, é um dos acompanhamentos mais brasileiros que existem.</div>
-    <div><i>🧀</i>A parmegiana de frango é queridinha das marmitas: empanada, com molho e queijo derretido.</div>
-  </div>
+  <div class="tip" id="pairing">Escolha um prato acima.</div>
+  <details class="tip recs"><summary><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#book"></use></svg> Receitas da casa <small>4 receitas</small></summary>
+    <h4>Farofa crocante</h4><p>Derreta manteiga, doure alho e bacon picado, junte a farinha de mandioca aos poucos, mexendo até ficar crocante. Finalize com cheiro-verde.</p>
+    <h4>Vinagrete fresquinho</h4><p>Pique tomate, cebola e pimentão em cubinhos. Tempere com sal, vinagre, azeite e cheiro-verde. Deixe descansar 15 minutos.</p>
+    <h4>Couve refogada</h4><p>Fatie bem fininho e refogue em alho dourado por 2 minutos em fogo alto. Sal a gosto e pronto.</p>
+    <h4>Macarrão alho e óleo</h4><p>Cozinhe o espaguete al dente. Doure alho fatiado no azeite, misture o macarrão com um pouco da água do cozimento e salsinha.</p>
+  </details>
 </section>
 
 <section>
   <div class="st-h rv"><h2>Pratos que <em>encantam</em></h2><p>Deslize e veja o que sai da nossa cozinha</p></div>
   <div class="gal" id="gal"></div>
-  <div class="ctr mt"><a class="btn g wl">💬 Quero pedir agora</a></div>
+  <div class="ctr mt"><a class="btn g wl"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#chat"></use></svg> Quero pedir agora</a></div>
 </section>
 
 <section>
   <div class="st-h rv"><h2>Como <em>funciona</em></h2></div>
-  <div class="how rv"><div><i>1️⃣</i>Escolha o prato e o tamanho</div><div><i>2️⃣</i>Revise o carrinho e informe seus dados</div><div><i>3️⃣</i>Enviamos o pedido pronto no WhatsApp</div><div><i>🛵</i>Receba quentinho em casa</div></div>
+  <ol class="how steps4 rv"><li>Escolha o prato e o tamanho</li><li>Revise o carrinho e informe seus dados</li><li>Enviamos o pedido pronto no WhatsApp</li><li>Receba quentinho em casa</li></ol>
 </section>
 
 <section id="vip"><div class="vip rv" id="vip-box">
-  <h2>Entre para a lista <em>VIP</em> 🎁</h2>
+  <h2>Entre para a lista <em>VIP</em></h2>
   <p>Receba promoções exclusivas, cupons de frete grátis e o cardápio do dia direto no seu WhatsApp.</p>
   <div class="chips" id="li" role="group" aria-label="Interesses"></div>
   <form class="f" id="vip-form" novalidate>
@@ -133,17 +132,18 @@
 <footer>
   <h3>Divina Marmita</h3>
   <p>Qualidade, sabor e muito amor em cada marmita.</p>
-  <p>📍 Rua João Mostafá, 602 – Bairro do Éden e região<br>🕒 Segunda a sábado · 11h–14h e 18h30–22h</p>
-  <p>🛵 Entrega até 3 km: R$ 2,99 · Retirada no local</p>
-  <p>💳 Pix · Link de pagamento · Débito e crédito · Dinheiro</p>
-  <p>📱 <a href="https://wa.me/5515997857492" rel="noopener">15 99785-7492</a> · <a href="https://wa.me/5511964103889" rel="noopener">11 96410-3889</a></p>
-  <p>📸 <a href="https://instagram.com/divina_marmita26" rel="noopener">@divina_marmita26</a></p>
-  <p><a href="painel/" class="tiny">🔐 Área do restaurante</a></p>
+  <p><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#pin"></use></svg> Rua João Mostafá, 602 – Bairro do Éden e região</p>
+  <p><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg> Segunda a sábado · 11h–14h e 18h30–22h</p>
+  <p><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#moto"></use></svg> Entrega até 3 km: R$ 2,99 · Retirada no local</p>
+  <p><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#card"></use></svg> Pix · Link de pagamento · Débito e crédito · Dinheiro</p>
+  <p><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#phone"></use></svg> <a href="https://wa.me/5515997857492" rel="noopener">15 99785-7492</a> · <a href="https://wa.me/5511964103889" rel="noopener">11 96410-3889</a></p>
+  <p><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#insta"></use></svg> <a href="https://instagram.com/divina_marmita26" rel="noopener">@divina_marmita26</a></p>
+  <p><a href="painel/" class="tiny"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#lock"></use></svg> Área do restaurante</a></p>
   <p class="tiny">© Divina Marmita – Sabor caseiro, feito com amor</p>
 </footer>
 
-<a class="wfl wl" aria-label="WhatsApp">💬</a>
-<button class="fab" id="tab" hidden><span id="tab-c">🛒 0 itens</span><span id="tab-t">R$ 0,00</span></button>
+<a class="wfl wl" aria-label="Pedir no WhatsApp"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#chat"></use></svg></a>
+<button class="fab" id="tab" hidden><span id="tab-c"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#bag"></use></svg> 0 itens</span><span id="tab-t">R$ 0,00</span></button>
 
 <dialog class="dr" id="sheet" aria-labelledby="sheet-t"><div class="dr__in" id="sheet-in"></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>

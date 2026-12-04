@@ -6,6 +6,8 @@
 .nav{flex-basis:100%;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .nav a{color:#fff;text-decoration:none;background:rgba(0,0,0,.28);padding:3px 11px;border-radius:99px;font-weight:600}
 .nav a:hover{background:rgba(0,0,0,.45)}
+.adm .ic{width:14px;height:14px;color:#fff}
+.top .ic{color:var(--gold);margin-right:1px}
 .adm{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.28);display:grid;place-items:center;font-size:13px;text-decoration:none;line-height:1}
 .adm:hover{background:rgba(0,0,0,.5)}
 
@@ -20,9 +22,11 @@
 .hero h1{font-size:clamp(44px,12vw,92px);font-weight:900;margin:10px 0;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.9),0 5px 24px rgba(0,0,0,.75)}
 .hero h1 span{color:#ffd23f;font-style:italic}
 .hero p{max-width:520px;color:#fff;font-weight:500;margin:0 0 24px;text-shadow:0 1px 3px rgba(0,0,0,.95),0 2px 14px rgba(0,0,0,.85)}
-.hero .btn+.btn{margin-top:10px}
+.hero .btn+.btn{margin-top:12px}
+/* No topo, um só botão principal; o WhatsApp vem como opção secundária, mais discreta */
+.hero .btn.ghost{border-color:rgba(255,255,255,.8);color:#fff;background:rgba(14,11,9,.35);backdrop-filter:blur(4px);padding:11px 22px;font-size:15px}
 .pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px;font-size:13px}
-.pills span{background:rgba(14,11,9,.6);border:1px solid rgba(255,255,255,.22);padding:6px 14px;border-radius:99px;color:#fff;font-weight:600;backdrop-filter:blur(6px)}
+.pills span{display:inline-flex;align-items:center;gap:6px;background:rgba(14,11,9,.6);border:1px solid rgba(255,255,255,.22);padding:6px 14px;border-radius:99px;color:#fff;font-weight:600;backdrop-filter:blur(6px)}
 .hcap{position:absolute!important;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);text-align:center;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#ffd84d;font-weight:700;padding:0 20px;transition:opacity .35s;text-shadow:0 1px 3px rgba(0,0,0,.95)}
 .hdots{position:absolute!important;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);display:flex;gap:6px;width:min(280px,70%)}
 .hdots i{position:relative;flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
@@ -31,7 +35,7 @@
 .hdots i.on:after{animation:hfill 5s linear forwards}
 @keyframes hfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
-section{padding:64px 16px;max-width:1080px;margin:0 auto}
+section{padding:clamp(40px,7vw,64px) 16px;max-width:1080px;margin:0 auto}
 .st-h{text-align:center;margin-bottom:28px}
 .st-h h2{font-size:clamp(30px,7vw,46px)}
 .st-h h2 em{color:var(--gold)}
@@ -41,7 +45,20 @@ section{padding:64px 16px;max-width:1080px;margin:0 auto}
 
 /* feijoada */
 .res{background:linear-gradient(135deg,#3a0d0d,#1a0a05);border:2px solid var(--gold);box-shadow:0 0 40px rgba(245,197,24,.25);border-radius:28px;padding:32px 20px;position:relative;overflow:hidden;color:#f7efe6}
-.res>*:not(.fall){position:relative;z-index:1}
+.res{padding:18px!important}
+/* Cartão compacto: foto + chamada + botão. O formulário só abre ao tocar em "Reservar". */
+.res-top{position:relative;overflow:hidden;display:grid;grid-template-columns:118px 1fr;gap:16px;align-items:center;margin:-18px;padding:18px}
+.res-top>*:not(.fall){position:relative;z-index:1}
+.res-top .res-ph{width:118px;height:118px;object-fit:cover;border-radius:16px;margin:0;max-height:none;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.res-tx{display:grid;gap:6px;justify-items:start;text-align:left}
+.res-tx h2{font-size:clamp(26px,6.5vw,34px)}
+.res-tx p{color:#e5d6c4;font-size:14px;margin:0}
+.res-tx .btn{margin-top:4px;padding:11px 22px}
+.res .rib,.res .gift{display:inline-flex;align-items:center;gap:6px}
+.res .gift{margin:0;font-size:12px;padding:4px 12px}
+.res .f{margin-top:30px;padding-top:18px;border-top:1px solid rgba(245,197,24,.3)}
+@media(min-width:640px){.res-top{grid-template-columns:200px 1fr}.res-top .res-ph{width:200px;height:150px}}
+/* As folhas e os feijões caem só no cartão, não por cima do formulário */
 .fall{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .fall i{position:absolute;top:-40px;display:block;background:center/contain no-repeat;animation:linear infinite;will-change:top,transform}
 /* Feijão preto caindo, girando devagar */
@@ -60,13 +77,16 @@ section{padding:64px 16px;max-width:1080px;margin:0 auto}
 
 /* cardápio */
 .upd{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:14px;margin:0 auto 12px}
-.search{display:block;margin-bottom:6px}
+.search{display:block;margin-bottom:6px;position:relative}
+.search .sic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+.search input{padding-left:42px}
 .search input{margin:0}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 14px;position:sticky;top:var(--tb,56px);z-index:20;background:linear-gradient(var(--bg) 80%,transparent);scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:0 0 auto;padding:9px 18px;border-radius:99px;background:var(--card);color:var(--tx);border:1px solid var(--line);font-weight:600;font-size:14px}
 .tabs button:hover{border-color:var(--gold)}
-.cat{scroll-margin-top:calc(var(--tb,56px) + 52px);margin:26px 0 10px;font-size:26px}
+.cat{scroll-margin-top:calc(var(--tb,56px) + 52px);margin:28px 0 12px;font-size:26px;display:flex;align-items:center;gap:10px}
+.cat::before{content:"";width:6px;height:.85em;border-radius:3px;background:var(--gold)}
 .lst{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
 .it2{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;text-align:left;color:var(--tx);width:100%;transition:border-color .2s,transform .2s}
 .it2:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -79,7 +99,12 @@ section{padding:64px 16px;max-width:1080px;margin:0 auto}
 .it2 .im{position:relative;width:104px;height:104px;flex:0 0 104px;border-radius:12px;overflow:hidden}
 .it2 .im img{width:100%;height:100%;object-fit:cover}
 .it2 .pl{position:absolute;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;background:#fff;color:var(--red);font-weight:700;font-size:20px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-.ph0{width:100%;height:100%;display:grid;place-items:center;font-size:40px;background:linear-gradient(135deg,#5a1010,#2a1208)}
+/* Itens sem foto (bebidas, adicionais, sobremesas…): linha compacta, sem caixa de imagem */
+.it2.sm{align-items:center;padding:12px 14px}
+.it2.sm .tx small{-webkit-line-clamp:1}
+.it2.sm .rt{display:flex;align-items:center;gap:12px;flex:none}
+.it2.sm .pr{white-space:nowrap}
+.it2.sm .pl{position:static;width:30px;height:30px;background:var(--red);color:#fff;box-shadow:none}
 .it2[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .it2[aria-disabled="true"]:hover{transform:none;border-color:var(--line)}
 .it2[aria-disabled="true"] b{text-decoration:line-through}
@@ -101,7 +126,15 @@ section{padding:64px 16px;max-width:1080px;margin:0 auto}
 .tip summary{font-weight:600;cursor:pointer}.tip p{color:var(--mut);margin:8px 0 0}
 .how{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));text-align:center}
 .how div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
-.how i{font-style:normal;font-size:32px;display:block}
+.steps4{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:760px){.steps4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.steps4 li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px;counter-increment:s;font-size:14px;line-height:1.35}
+.steps4 li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:var(--ink);font:700 16px var(--f-title);margin:0 auto 8px}
+.recs summary{display:flex;align-items:center;gap:8px}
+.recs summary small{color:var(--mut);font-weight:400}
+.recs h4{font-size:16px;margin:16px 0 2px}
+.recs p{margin:0!important}
 
 /* galeria */
 .gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
@@ -122,6 +155,7 @@ footer h3{color:#fff;font-size:26px}
 footer a{color:var(--gold);text-decoration:none}
 footer p{margin:6px 0}
 
+.wfl .ic{width:28px;height:28px;color:#fff;stroke-width:1.8}
 .wfl{position:fixed;right:14px;bottom:calc(var(--safe-b) + 84px);z-index:55;width:54px;height:54px;border-radius:50%;background:#25d366;display:grid;place-items:center;font-size:26px;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.5);animation:pulse 2.2s infinite}
 .fab{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 12px);z-index:60;max-width:520px;margin:auto;display:flex;justify-content:space-between;align-items:center;background:var(--green);color:#fff;padding:14px 20px;border-radius:18px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:up .4s}
 .fab[hidden]{display:none}
@@ -135,7 +169,6 @@ footer p{margin:6px 0}
 .dr h3{font-size:26px;margin-bottom:12px;padding-right:40px}
 .lgx{position:absolute;right:12px;top:10px;width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:22px;line-height:1;z-index:2}
 .big{aspect-ratio:16/10;border-radius:16px;overflow:hidden}.big img{width:100%;height:100%;object-fit:cover}
-.big .ph0{font-size:72px}
 .opt{display:flex;justify-content:space-between;width:100%;padding:12px;border-radius:12px;margin:6px 0;border:1.5px solid var(--line);background:var(--card);color:var(--tx);font-size:15px}
 .opt[aria-checked="true"]{border-color:#3ddc84;background:rgba(31,157,87,.18)}
 .qrow{display:flex;justify-content:space-between;align-items:center;margin-top:14px}

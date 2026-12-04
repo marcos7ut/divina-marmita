@@ -18,3 +18,11 @@ export function h(tag, props = {}, ...kids) {
 export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 /** Substitui os filhos ignorando null/false (replaceChildren puro escreveria "null" na tela). */
 export const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
+/** Ícone do conjunto do site (assets/img/icons.svg). base = caminho até a raiz do site ('' no site, '../' no painel). */
+export function icon(name, base = '') {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), use = document.createElementNS(NS, 'use');
+  svg.setAttribute('class', 'ic'); svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', base + 'assets/img/icons.svg#' + name);
+  svg.append(use);
+  return svg;
+}
