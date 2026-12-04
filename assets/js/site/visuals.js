@@ -10,7 +10,10 @@ const nameOf = (k) => { const p = S.catalog.pratos.find((x) => x.id === k); retu
 /** Slideshow do topo (mesmo efeito do site original: zoom lento + barras de progresso). */
 export function initHero() {
   const sl = $('#sl'), hd = $('#hd'), cap = $('#hc');
-  sl.replaceChildren(...SLIDES.map((k) => h('img', { src: src(k), alt: '', width: 900, height: 600, loading: k === SLIDES[0] ? 'eager' : 'lazy' })));
+  // A primeira foto já vem no HTML, com prioridade (aparece antes do JavaScript e do cardápio); aqui só entram as outras.
+  const first = sl.querySelector('img');
+  const make = (k) => h('img', { src: src(k), alt: '', width: 900, height: 600, loading: 'lazy' });
+  if (first) sl.append(...SLIDES.slice(1).map(make)); else sl.replaceChildren(...SLIDES.map(make));
   hd.replaceChildren(...SLIDES.map(() => h('i')));
   let i = 0;
   const imgs = [...sl.children], bars = [...hd.children];

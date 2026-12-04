@@ -3,18 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.google.com; frame-src https://www.google.com https://www.recaptcha.net https://*.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.google.com; frame-src https://www.google.com https://www.recaptcha.net https://*.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#d62828">
 <title>Divina Marmita – Cardápio Online</title>
 <meta name="description" content="Cardápio do dia da Divina Marmita, Bairro do Éden. Escolha o prato, monte seu pedido e acompanhe até chegar.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Poppins:wght@400;500;600;700&display=swap">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://marcos7ut.github.io/divina-marmita/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Divina Marmita">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://marcos7ut.github.io/divina-marmita/">
+<meta property="og:title" content="Divina Marmita · Comida caseira com entrega">
+<meta property="og:description" content="Escolha o prato do dia, peça pelo site e acompanhe até chegar. Entrega R$ 2,99 até 3 km. Seg a Sáb, 11h–14h e 18h30–22h.">
+<meta property="og:image" content="https://marcos7ut.github.io/divina-marmita/assets/img/og-image.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prato do dia, parmegiana e feijoada da Divina Marmita">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://marcos7ut.github.io/divina-marmita/assets/img/og-image.jpg">
+<link rel="preload" href="assets/img/bife.webp" as="image" type="image/webp" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Restaurant","name":"Divina Marmita","description":"Marmitas caseiras com cardápio do dia, entrega e retirada.","url":"https://marcos7ut.github.io/divina-marmita/","image":"https://marcos7ut.github.io/divina-marmita/assets/img/og-image.jpg","telephone":"+55 15 99785-7492","servesCuisine":["Brasileira","Comida caseira"],"priceRange":"R$ 22 a R$ 40","acceptsReservations":true,"hasMenu":"https://marcos7ut.github.io/divina-marmita/#cardapio","address":{"@type":"PostalAddress","streetAddress":"Rua João Mostafá, 602 - Bairro do Éden","addressLocality":"Sorocaba","addressRegion":"SP","addressCountry":"BR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"opens":"11:00","closes":"14:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"opens":"18:30","closes":"22:00"}],"sameAs":["https://www.instagram.com/divina_marmita26/"]}</script>
 </head>
 <body>
+<a class="skip" href="#cardapio">Ir para o cardápio</a>
 <div class="top" id="top">
   <a class="adm" href="painel/" aria-label="Área do restaurante" title="Área do restaurante">🔐</a>
   <span>📍 <b>Rua João Mostafá, 602</b> – Bairro do Éden</span>
@@ -26,7 +42,7 @@
 <div class="track" id="track" hidden></div>
 
 <header class="hero">
-  <div class="sl" id="sl"></div><div class="hcap" id="hc"></div><div class="hdots" id="hd"></div>
+  <div class="sl" id="sl"><img class="on" src="assets/img/bife.webp" alt="" width="900" height="600" fetchpriority="high" decoding="async"></div><div class="hcap" id="hc"></div><div class="hdots" id="hd"></div>
   <div class="tag">Comida caseira · feita com amor</div>
   <h1>Divina <span>Marmita</span></h1>
   <p>Sabor caseiro em cada refeição. Escolha o prato do dia, monte seu pedido e acompanhe até chegar.</p>

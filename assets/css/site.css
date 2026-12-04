@@ -164,3 +164,7 @@ footer p{margin:6px 0}
 .dtit{margin:12px 0 4px!important}
 .tiny{opacity:.6;font-size:12px}
 .it small{display:block;color:var(--mut)}
+
+/* Atalho de teclado para o cardápio (aparece só ao navegar com Tab) */
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--gold);color:var(--ink);font-weight:700;padding:10px 16px;border-radius:10px}
+.skip:focus{top:12px}
