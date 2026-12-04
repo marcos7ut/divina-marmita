@@ -1,4 +1,4 @@
-import { $, h, fill } from '../lib/dom.js';
+import { $, h, icon, fill } from '../lib/dom.js';
 import { brl } from '../lib/money.js';
 import { change, totals, MIN_ORDER, FEE } from '../lib/cart.js';
 import { buildOrder, PAYMENTS } from '../lib/validate.js';
@@ -13,7 +13,7 @@ const draft = { nome: load('nome', ''), tel: load('tel', ''), end: load('end', '
 export function renderTab() {
   const t = totals(S.cart, S.catalog, S.mode);
   $('#tab').hidden = t.count === 0;
-  $('#tab-c').textContent = '🛒 ' + t.count + (t.count === 1 ? ' item' : ' itens');
+  $('#tab-c').replaceChildren(icon('bag'), ' ' + t.count + (t.count === 1 ? ' item' : ' itens'));
   $('#tab-t').textContent = 'Ver carrinho · ' + brl(t.subtotal);
 }
 $('#tab').addEventListener('click', openCart);
@@ -27,7 +27,7 @@ export function openCart() {
     const t = totals(S.cart, S.catalog, S.mode), ops = opsNow(), eta = etaNow(S.mode);
     if (!t.lines.length) { closeSheet(); return; }
     fill(root,
-      h('h3', { id: 'sheet-t' }, 'Seu pedido 🛒'),
+      h('h3', { id: 'sheet-t' }, 'Seu pedido'),
       h('div', {},
         ...t.lines.map((l) => h('div', { class: 'it' },
           h('span', {}, h('b', {}, l.n), h('small', {}, `${l.s} · ${brl(l.p)}`)),
@@ -43,7 +43,7 @@ export function openCart() {
         h('button', { type: 'button', 'aria-pressed': String(S.mode === 'e'), onclick: () => { S.mode = 'e'; draw(); } }, 'Entrega'),
         h('button', { type: 'button', 'aria-pressed': String(S.mode === 'r'), onclick: () => { S.mode = 'r'; draw(); } }, 'Retirada'),
       ),
-      h('div', { class: 'eta' }, h('span', {}, '⏱️ Previsão'), h('b', {}, `${eta.min}–${eta.max} min`), ops.aberto === false ? h('span', { class: 'warn' }, 'Pedidos pausados agora') : null),
+      h('div', { class: 'eta' }, h('span', {}, icon('clock'), ' Previsão'), h('b', {}, `${eta.min}–${eta.max} min`), ops.aberto === false ? h('span', { class: 'warn' }, 'Pedidos pausados agora') : null),
       h('form', { class: 'f', id: 'c-form', novalidate: true, onsubmit: submit },
         field('Seu nome', h('input', { id: 'c-nome', autocomplete: 'name', maxlength: 60, value: draft.nome, placeholder: 'Como podemos te chamar?' })),
         field('WhatsApp (opcional, para avisos)', h('input', { id: 'c-tel', inputmode: 'tel', autocomplete: 'tel', maxlength: 20, value: draft.tel, placeholder: '(15) 9 9999-9999' })),

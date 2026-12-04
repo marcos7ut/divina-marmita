@@ -47,3 +47,6 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .four{min-height:100svh;display:grid;align-content:center;justify-items:start;gap:1rem;padding:2rem;max-width:640px;margin:0 auto}
 .four h1{font-size:clamp(2rem,8vw,3.4rem)}
+/* Ícones do site (assets/img/icons.svg): traço fino, cor do texto */
+.ic{width:1.1em;height:1.1em;flex:none;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.ghost-d{background:transparent;border:2px solid var(--green);color:var(--green)}

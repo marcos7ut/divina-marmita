@@ -20,6 +20,13 @@ export function initReserva() {
   $('#rd').replaceChildren(...opts.map((d) => h('option', {}, `${WEEKDAYS_SHORT[d.getDay()]}, ${d.toLocaleDateString('pt-BR')}`)));
   $('#rp').replaceChildren(...PAYMENTS.map((p) => h('option', {}, p)));
   $('#rm').addEventListener('change', () => { $('#rae').hidden = $('#rm').value !== 'e'; });
+  // O formulário fica recolhido: o cartão da feijoada é compacto e não empurra o cardápio para baixo.
+  const open = $('#res-open'), form = $('#res-form');
+  open.addEventListener('click', () => {
+    form.hidden = !form.hidden; open.setAttribute('aria-expanded', String(!form.hidden));
+    open.textContent = form.hidden ? 'Reservar feijoada' : 'Fechar reserva';
+    if (!form.hidden) $('#rn').focus({ preventScroll: true });
+  });
   $('#res-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const err = $('#re'), nome = $('#rn').value.replace(/\s+/g, ' ').trim().slice(0, 60), ent = $('#rm').value === 'e', end = $('#ra').value.replace(/\s+/g, ' ').trim().slice(0, 140);
