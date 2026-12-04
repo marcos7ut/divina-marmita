@@ -43,9 +43,13 @@ section{padding:64px 16px;max-width:1080px;margin:0 auto}
 .res{background:linear-gradient(135deg,#3a0d0d,#1a0a05);border:2px solid var(--gold);box-shadow:0 0 40px rgba(245,197,24,.25);border-radius:28px;padding:32px 20px;position:relative;overflow:hidden;color:#f7efe6}
 .res>*:not(.fall){position:relative;z-index:1}
 .fall{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-.fall i{position:absolute;top:-30px;font-style:normal;animation:fl2 linear infinite}
-.fall .bn{width:9px;height:13px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#6a5855,#120c0b 60%)}
-@keyframes fl2{from{top:-30px;transform:rotate(0)}to{top:100%;transform:rotate(540deg)}}
+.fall i{position:absolute;top:-40px;display:block;background:center/contain no-repeat;animation:linear infinite;will-change:top,transform}
+/* Feijão preto caindo, girando devagar */
+.fall .bn{width:11px;height:15px;background-image:url(../img/feijao.svg);animation-name:bean}
+/* Folha de coentro caindo e balançando, como folha de verdade */
+.fall .ct{background-image:url(../img/coentro.svg);opacity:.92;animation-name:leaf}
+@keyframes bean{from{top:-40px;transform:rotate(0)}to{top:100%;transform:rotate(320deg)}}
+@keyframes leaf{0%{top:-40px;transform:translateX(0) rotate(-20deg)}25%{transform:translateX(18px) rotate(22deg)}50%{transform:translateX(-8px) rotate(-14deg)}75%{transform:translateX(16px) rotate(28deg)}100%{top:100%;transform:translateX(0) rotate(-8deg)}}
 .rib{display:inline-block;background:var(--gold);color:var(--ink);font-weight:700;font-size:12px;letter-spacing:.1em;padding:5px 14px;border-radius:99px;margin-bottom:8px;animation:pulse 2.2s infinite}
 .res h2 span{color:var(--gold)}
 .res .gift{display:inline-block;background:var(--gold);color:var(--ink);font-weight:700;padding:6px 14px;border-radius:99px;font-size:13px;margin:10px 0}
