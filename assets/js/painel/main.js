@@ -248,8 +248,10 @@ function pedidosView() {
   const maxH = Math.max(1, ...sm.byHour);
   const topMax = sm.top[0] ? sm.top[0].q : 1;
   const emPreparo = S.orders.filter((o) => o.status === 'producao').length, cooks = (S.ops && S.ops.cozinheiros) || DEFAULT_OPS.cozinheiros;
+  // Cancelados (quando "mostrar cancelados" está marcado) aparecem junto com os concluídos, com o botão Reabrir.
+  const inCol = (o, st) => o.status === st || (st === 'concluido' && o.status === 'cancelado');
   const col = (st) => {
-    const list = visible.filter((o) => o.status === st).sort(st === 'concluido' ? (a, b) => byArrival(b, a) : byArrival);
+    const list = visible.filter((o) => inCol(o, st)).sort(st === 'concluido' ? (a, b) => byArrival(b, a) : byArrival);
     return h('section', { class: 'col', 'data-s': st, 'hidden-mobile': S.col === st ? null : '1' },
       h('h2', {}, COL_LABEL[st], h('span', {}, st === 'producao' ? `${list.length}/${cooks}` : String(list.length))),
       ...(list.length ? list.map((o) => ticket(o, ctxFor(o, nums, novos))) : [h('p', { class: 'empty' }, st === 'novo' ? 'Nenhum pedido novo. Quando chegar, toca um aviso.' : 'Nada por aqui.')]));
@@ -262,7 +264,7 @@ function pedidosView() {
     S.kitchen ? null : h('div', { class: 'kpis' }, kpi('Pedidos', String(sm.count)), kpi('Vendido', brl(sm.revenue), 'hot'), kpi('Na fila', String(sm.queue), sm.queue ? 'hot' : '')),
     S.kitchen || !isToday() ? null : h('div', { class: 'kbar' }, h('button', { class: 'btn out sm', type: 'button', onclick: enterKitchen }, I('expand'), ' Modo cozinha'), h('small', {}, 'Tela cheia, letras grandes, só os pedidos. Ideal para tablet.')),
     sm.toConfirm ? h('div', { class: 'warn mt' }, I('hourglass'), ` ${sm.toConfirm} pedido(s) no Pix/link ainda sem conferir (${brl(sm.toConfirmValue)}). Toque em “Recebi” no pedido quando o pagamento cair.`) : null,
-    h('div', { class: 'sub-tabs', role: 'group', 'aria-label': 'Etapa' }, ...COLS.map((st) => h('button', { type: 'button', 'aria-pressed': String(S.col === st), onclick: () => { S.col = st; draw(); } }, `${COL_LABEL[st]} (${visible.filter((o) => o.status === st).length})`))),
+    h('div', { class: 'sub-tabs', role: 'group', 'aria-label': 'Etapa' }, ...COLS.map((st) => h('button', { type: 'button', 'aria-pressed': String(S.col === st), onclick: () => { S.col = st; draw(); } }, `${COL_LABEL[st]} (${visible.filter((o) => inCol(o, st)).length})`))),
     h('div', { class: 'cols' }, ...COLS.map(col)),
     S.kitchen ? null : h('details', { class: 'resumo', open: !!S.resumoOpen, ontoggle: (e) => { S.resumoOpen = e.target.open; } },
       h('summary', {}, I('chart'), ' Resumo e caixa do dia'),

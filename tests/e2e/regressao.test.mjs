@@ -101,6 +101,11 @@ test('painel: menu Mais tem "Voltar etapa" e "Cancelar pedido" (com confirmaçã
   await tk().locator('.mi.danger').click();
   await pn.waitForFunction((id) => JSON.parse(localStorage.getItem('dm:orders'))[id].status === 'cancelado', id);
   assert.match(asked, /Cancelar o pedido/);
+  if (!(await pn.locator('.resumo[open]').count())) await pn.click('.resumo summary');
+  await pn.check('label:has-text("mostrar cancelados") input');
+  await pn.locator('.tk', { hasText: 'Volta e Cancela' }).locator('button:has-text("Reabrir")').click();
+  await pn.uncheck('label:has-text("mostrar cancelados") input');
+  await pn.waitForFunction((id) => JSON.parse(localStorage.getItem('dm:orders'))[id].status !== 'cancelado', id);
 });
 
 test('painel: imprimir a comanda', async () => {
