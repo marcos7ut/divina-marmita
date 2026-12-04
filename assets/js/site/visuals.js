@@ -15,10 +15,16 @@ export function initHero() {
   const make = (k) => h('img', { src: src(k), alt: '', width: 900, height: 600, loading: 'lazy' });
   if (first) sl.append(...SLIDES.slice(1).map(make)); else sl.replaceChildren(...SLIDES.map(make));
   hd.replaceChildren(...SLIDES.map(() => h('i')));
+  // Celular em pé: atrás do prato inteiro vai a mesma foto desfocada, preenchendo a tela (CSS mostra só no celular).
+  // São só 2 camadas de fundo que se revezam: o desfoque custa processamento, então não desfocamos as 7 fotos.
+  const bks = [0, 1].map(() => h('img', { class: 'bk', alt: '', 'aria-hidden': 'true', width: 900, height: 600 }));
+  sl.prepend(...bks);
   let i = 0;
-  const imgs = [...sl.children], bars = [...hd.children];
+  const imgs = [...sl.querySelectorAll('img:not(.bk)')], bars = [...hd.children];
   const step = () => {
-    const c = i;
+    const c = i, bk = bks[c % 2];
+    bk.src = imgs[c].currentSrc || imgs[c].src; // mesma foto, já baixada: não gasta internet
+    bks.forEach((e) => e.classList.toggle('on', e === bk));
     imgs.forEach((e) => e.classList.remove('on'));
     bars.forEach((d, j) => { d.classList.remove('on'); d.classList.toggle('dn', j < c); });
     void imgs[c].offsetWidth;
