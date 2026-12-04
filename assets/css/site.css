@@ -172,3 +172,17 @@ footer p{margin:6px 0}
 /* Atalho de teclado para o cardápio (aparece só ao navegar com Tab) */
 .skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--gold);color:var(--ink);font-weight:700;padding:10px 16px;border-radius:10px}
 .skip:focus{top:12px}
+
+/* Topo no celular em pé: as fotos são horizontais e a tela é vertical. Em vez de ampliar até sobrar só o miolo,
+   mostra o prato INTEIRO no alto (o título cobre só a parte de baixo), com a mesma foto desfocada preenchendo
+   o fundo, e vai aproximando devagar até a troca. No computador nada muda. */
+.sl .bk{display:none}
+@media (max-aspect-ratio:4/5){
+  .sl{background:#140806}
+  /* Desfoca uma versão pequena (30% do tamanho) e amplia: mesmo efeito, ~10x menos trabalho para o celular */
+  .sl .bk{display:block;inset:auto;left:-6%;top:-6%;width:34%;height:34%;object-fit:cover;transform-origin:0 0;transform:scale(3.5);filter:blur(7px) brightness(.5) saturate(1.2);transition:opacity 1.6s ease}
+  .sl .bk.on{animation:none}
+  .sl img:not(.bk){object-fit:contain;object-position:50% 21%;transform-origin:50% 35%;filter:saturate(1.1) contrast(1.05)}
+  .sl img.on:not(.bk){animation:kbz 5.4s ease-in-out forwards}
+}
+@keyframes kbz{from{transform:scale(1)}to{transform:scale(1.14)}}
