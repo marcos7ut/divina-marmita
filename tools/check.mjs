@@ -27,7 +27,11 @@ for (const f of html) {
   if (!/object-src 'none'/.test(csp) || !/base-uri 'none'/.test(csp)) fail(f, "CSP sem object-src/base-uri 'none'");
   if (/\son[a-z]+="/i.test(s)) fail(f, 'handler inline (onclick=...) — viola a CSP');
   if (/\sstyle="/i.test(s)) fail(f, 'atributo style inline — viola a CSP');
-  if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(s)) fail(f, '<script> inline — viola a CSP');
+  // Ficha para o Google (JSON-LD) é dado, não código: o navegador não executa. Precisa ser JSON válido.
+  if (/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>/i.test(s)) fail(f, '<script> inline — viola a CSP');
+  for (const m of s.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) { try { JSON.parse(m[1]); } catch { fail(f, 'JSON-LD inválido'); } }
+  // Imagem de compartilhamento (WhatsApp/redes): o arquivo precisa existir no projeto.
+  for (const m of s.matchAll(/property="og:image" content="https:\/\/[^/]+\/[^/]+\/([^"]+)"/g)) if (!existsSync(join(root, m[1]))) fail(f, 'og:image aponta para arquivo inexistente: ' + m[1]);
   for (const m of s.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)) if (!/rel="[^"]*noopener/.test(m[0])) fail(f, 'target=_blank sem rel=noopener: ' + m[0].slice(0, 60));
 }
 for (const f of js) {

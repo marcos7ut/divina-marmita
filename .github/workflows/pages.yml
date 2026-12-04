@@ -27,6 +27,8 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html 404.html robots.txt .nojekyll painel assets data _site/
+      - name: Compacta JS e CSS do que vai ao ar (o código do projeto continua legível)
+        run: node tools/minify.mjs _site
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
 
