@@ -404,3 +404,40 @@ test('exemplo de demonstração: 1 vermelho, 2 amarelos, resto verde, e pedidos 
   assert.equal(n, 8 + 2 * 4);
   assert.ok(orders.every((o) => o.status === 'concluido' && o.itens.length && o.t < new Date(2026, 11, 4).getTime()));
 });
+
+import { byDay, topClients, clientKey, searchOrders } from '../assets/js/lib/report.js';
+
+const R = (d, h, o) => ({ status: 'concluido', total: 30, tel: '', nome: 'Cliente', itens: [{ n: 'Parmegiana', q: 1 }], t: new Date(2026, 11, d, h).getTime(), ...o });
+
+test('relatório: vendas por dia com dias vazios, total, ticket e dia mais forte', () => {
+  const orders = [R(1, 12), R(1, 19, { total: 50 }), R(3, 12, { total: 40 }), R(3, 13, { status: 'cancelado', total: 999 })];
+  const r = byDay(orders, new Date(2026, 11, 1).getTime(), new Date(2026, 11, 4).getTime());
+  assert.deepEqual(r.days.map((d) => [d.day, d.pedidos, d.vendido]), [['2026-12-01', 2, 80], ['2026-12-02', 0, 0], ['2026-12-03', 1, 40]]);
+  assert.equal(r.pedidos, 3);
+  assert.equal(r.vendido, 120);
+  assert.equal(r.ticket, 40);
+  assert.equal(r.best.day, '2026-12-01');
+  assert.equal(byDay([], 0, 1).best, null);
+});
+
+test('relatório: clientes que mais pedem, juntando pelo telefone', () => {
+  assert.equal(clientKey({ tel: '(15) 99999-1234' }), clientKey({ tel: '5515999991234' }));
+  assert.equal(clientKey({ nome: '  Ana  Paula ' }), 'nome:ana paula');
+  const orders = [R(1, 12, { nome: 'Ana', tel: '15999991234' }), R(2, 12, { nome: 'Ana Paula', tel: '(15) 99999-1234', total: 40 }), R(2, 13, { nome: 'Zé' }), R(3, 12, { nome: 'Ana', tel: '15999991234', status: 'cancelado' })];
+  const top = topClients(orders);
+  assert.equal(top[0].pedidos, 2);
+  assert.equal(top[0].gasto, 70);
+  assert.equal(top[0].nome, 'Ana Paula', 'nome do pedido mais recente');
+  assert.equal(top.length, 2);
+});
+
+test('relatório: busca por nome (sem acento), telefone, endereço ou prato', () => {
+  const orders = [R(1, 12, { nome: 'João Silva', tel: '15999990001', end: 'Rua das Flores, 10' }), R(2, 12, { nome: 'Maria', itens: [{ n: 'Feijoada', q: 1 }] })];
+  assert.equal(searchOrders(orders, 'joao')[0].nome, 'João Silva');
+  assert.equal(searchOrders(orders, '0001')[0].nome, 'João Silva');
+  assert.equal(searchOrders(orders, 'flores')[0].nome, 'João Silva');
+  assert.equal(searchOrders(orders, 'feijoada')[0].nome, 'Maria');
+  assert.equal(searchOrders(orders, '').length, 2);
+  assert.equal(searchOrders(orders, '')[0].nome, 'Maria', 'mais recente primeiro');
+  assert.equal(searchOrders(orders, 'xyz').length, 0);
+});
